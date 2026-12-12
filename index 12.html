@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЦГП Quizizz — 300 вопросов</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #4c1d95 0%, #2e1065 45%, #17062e 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .quiz-tile {
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.12s ease, opacity 0.2s ease;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+    }
+    .quiz-tile:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .quiz-tile:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+    .quiz-tile:disabled {
+      cursor: default;
+    }
+    .tile-0 { background: #2563eb; border-bottom: 4px solid #1d4ed8; }
+    .tile-1 { background: #0d9488; border-bottom: 4px solid #0f766e; }
+    .tile-2 { background: #d97706; border-bottom: 4px solid #b45309; }
+    .tile-3 { background: #db2777; border-bottom: 4px solid #be185d; }
+    .tile-4 { background: #7c3aed; border-bottom: 4px solid #6d28d9; }
+
+    .tile-correct {
+      background: #16a34a !important;
+      border-bottom: 4px solid #15803d !important;
+      box-shadow: 0 0 0 3px #86efac, 0 6px 0 rgba(0, 0, 0, 0.35) !important;
+      transform: scale(1.01);
+    }
+    .tile-wrong {
+      background: #dc2626 !important;
+      border-bottom: 4px solid #b91c1c !important;
+      box-shadow: 0 0 0 3px #fca5a5, 0 6px 0 rgba(0, 0, 0, 0.35) !important;
+    }
+    .tile-dim {
+      opacity: 0.38;
+      filter: grayscale(0.35);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.22s ease-out forwards;
+    }
+    @keyframes streakPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    .streak-pulse {
+      animation: streakPulse 0.45s ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-fuchsia-500 selection:text-white">
+
+  <!-- Top Utility Bar -->
+  <header class="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-3">
+    <button id="btn-home" type="button" class="flex items-center gap-2 text-left group focus:outline-none">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-violet-600 flex items-center justify-center font-black text-lg shadow-lg group-hover:scale-105 transition-transform">
+        Q
+      </div>
+      <div>
+        <div class="font-extrabold text-sm sm:text-base tracking-tight leading-tight text-white">ЦГП Quizizz</div>
+        <div class="text-[11px] text-purple-200/80 font-medium">База: 300 вопросов</div>
+      </div>
+    </button>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-sound" type="button" title="Звук" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-semibold text-purple-100 flex items-center gap-1.5 transition">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden sm:inline" id="sound-label">Звук вкл</span>
+      </button>
+      <button id="btn-reset-progress" type="button" title="Сбросить прогресс" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/30 text-xs sm:text-sm font-semibold text-purple-100 transition">
+        ↺ Сброс
+      </button>
+    </div>
+  </header>
+
+  <main class="w-full max-w-4xl mx-auto px-4 py-3 pb-12">
+
+    <!-- START SCREEN -->
+    <section id="screen-start" class="pop-in">
+      <div class="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-5 sm:p-8 shadow-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-200 text-xs font-bold uppercase tracking-wider mb-3">
+              Экзаменационный тренажёр
+            </span>
+            <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white">
+              Тест по ЦГП — 300 вопросов
+            </h1>
+            <p class="text-purple-200/90 text-sm sm:text-base mt-2">
+              В каждом раунде по <strong>30 случайных вопросов</strong>. Пройденные вопросы запоминаются и <strong>не повторяются</strong> в следующих попытках, пока не пройдёте все 300.
+            </p>
+          </div>
+        </div>
+
+        <!-- Progress Card -->
+        <div class="rounded-2xl bg-black/30 border border-white/10 p-4 sm:p-5 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-sm font-bold text-purple-100">Общий прогресс по базе</span>
+            <span id="start-progress-text" class="text-sm font-extrabold text-emerald-300">0 / 300 пройдено</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-white/10 overflow-hidden mb-3">
+            <div id="start-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-white/5 p-2.5">
+              <div id="stat-seen" class="text-lg sm:text-xl font-black text-white">0</div>
+              <div class="text-[11px] text-purple-200/75 font-medium">Пройдено</div>
+            </div>
+            <div class="rounded-xl bg-white/5 p-2.5">
+              <div id="stat-remaining" class="text-lg sm:text-xl font-black text-amber-300">300</div>
+              <div class="text-[11px] text-purple-200/75 font-medium">Осталось новых</div>
+            </div>
+            <div class="rounded-xl bg-white/5 p-2.5">
+              <div id="stat-rounds" class="text-lg sm:text-xl font-black text-fuchsia-300">0 / 10</div>
+              <div class="text-[11px] text-purple-200/75 font-medium">Раундов по 30</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Toggles -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+          <label class="flex items-center justify-between gap-3 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 cursor-pointer hover:bg-white/10 transition">
+            <div>
+              <div class="text-sm font-bold text-white">⏱️ Таймер (30 сек/вопрос)</div>
+              <div class="text-xs text-purple-200/75">Как в Quizizz: бонус за скорость</div>
+            </div>
+            <input id="toggle-timer" type="checkbox" checked class="w-5 h-5 accent-fuchsia-500 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between gap-3 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 cursor-pointer hover:bg-white/10 transition">
+            <div>
+              <div class="text-sm font-bold text-white">⚡ Автопереход</div>
+              <div class="text-xs text-purple-200/75">Автоматически к следующему вопросу</div>
+            </div>
+            <input id="toggle-auto" type="checkbox" checked class="w-5 h-5 accent-fuchsia-500 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- CTA -->
+        <div id="start-cta-wrap" class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-start-round" type="button" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-violet-500 hover:from-fuchsia-400 hover:to-violet-400 text-white font-black text-base sm:text-lg shadow-lg shadow-fuchsia-900/40 active:translate-y-0.5 transition">
+            🚀 Начать раунд (30 вопросов)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ SCREEN -->
+    <section id="screen-quiz" class="hidden">
+      <!-- Top HUD -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span id="hud-q-num" class="px-3 py-1.5 rounded-xl bg-white/15 font-extrabold text-xs sm:text-sm text-white">
+            1 / 30
+          </span>
+          <span id="hud-orig-id" class="px-2.5 py-1.5 rounded-xl bg-black/30 font-semibold text-xs text-purple-200">
+            № 1
+          </span>
+          <span id="hud-streak" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/40 font-extrabold text-xs sm:text-sm text-amber-300">
+            🔥 Серия: 0
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 font-bold text-xs sm:text-sm text-emerald-300">
+            ✓ <span id="hud-correct">0</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-white/15 font-black text-xs sm:text-sm text-amber-300">
+            🏆 <span id="hud-score">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer Bar -->
+      <div id="timer-wrap" class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden mb-4">
+        <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-100" style="width: 100%"></div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="rounded-3xl bg-white text-slate-900 p-5 sm:p-7 shadow-2xl mb-4 pop-in">
+        <p id="quiz-question-text" class="text-base sm:text-xl font-bold leading-snug text-slate-900">
+          Загрузка вопроса...
+        </p>
+      </div>
+
+      <!-- Feedback Banner -->
+      <div id="feedback-banner" class="hidden mb-4 rounded-2xl px-4 py-3 font-bold text-sm sm:text-base flex items-center justify-between gap-3 shadow-lg">
+        <span id="feedback-text"></span>
+        <button id="btn-next" type="button" class="px-4 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-extrabold text-xs sm:text-sm whitespace-nowrap transition">
+          Далее →
+        </button>
+      </div>
+
+      <!-- Answer Tiles -->
+      <div id="options-container" class="grid grid-cols-1 gap-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section id="screen-results" class="hidden pop-in">
+      <div class="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-5 sm:p-8 shadow-2xl mb-5">
+        <div class="text-center mb-6">
+          <div id="res-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold uppercase tracking-wider mb-3">
+            Раунд завершён!
+          </div>
+          <h2 id="res-title" class="text-2xl sm:text-4xl font-black text-white">Отличный результат!</h2>
+          <p id="res-subtitle" class="text-purple-200/85 text-sm sm:text-base mt-1"></p>
+        </div>
+
+        <!-- Score Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div class="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
+            <div id="res-accuracy" class="text-2xl sm:text-3xl font-black text-emerald-400">0%</div>
+            <div class="text-xs text-purple-200/75 font-medium mt-0.5">Точность</div>
+          </div>
+          <div class="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
+            <div id="res-correct" class="text-2xl sm:text-3xl font-black text-white">0 / 30</div>
+            <div class="text-xs text-purple-200/75 font-medium mt-0.5">Верных ответов</div>
+          </div>
+          <div class="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
+            <div id="res-score" class="text-2xl sm:text-3xl font-black text-amber-300">0</div>
+            <div class="text-xs text-purple-200/75 font-medium mt-0.5">Очки</div>
+          </div>
+          <div class="rounded-2xl bg-black/30 border border-white/10 p-3.5 text-center">
+            <div id="res-streak" class="text-2xl sm:text-3xl font-black text-fuchsia-300">0</div>
+            <div class="text-xs text-purple-200/75 font-medium mt-0.5">Макс. серия</div>
+          </div>
+        </div>
+
+        <!-- Overall 300 Progress -->
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4 mb-6">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-2">
+            <span class="text-purple-100">Всего пройдено из 300 вопросов</span>
+            <span id="res-total-progress" class="text-emerald-300">30 / 300</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-white/10 overflow-hidden">
+            <div id="res-total-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-500" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-next-round" type="button" class="flex-1 py-4 px-5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-violet-500 hover:from-fuchsia-400 hover:to-violet-400 text-white font-black text-sm sm:text-base shadow-lg active:translate-y-0.5 transition">
+            ➡️ Следующие 30 вопросов (без повторов)
+          </button>
+          <button id="btn-retry-mistakes" type="button" class="hidden py-4 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-lg active:translate-y-0.5 transition">
+            🔁 Повторить ошибки (<span id="mistakes-count">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Review Section -->
+      <div class="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-lg font-extrabold text-white">Разбор ответов</h3>
+          <div class="flex items-center gap-2">
+            <button id="filter-all" type="button" class="px-3 py-1.5 rounded-xl bg-white/25 text-white text-xs font-bold transition">Все</button>
+            <button id="filter-wrong" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 text-purple-200 text-xs font-bold hover:bg-white/20 transition">Только ошибки</button>
+          </div>
+        </div>
+        <div id="review-list" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- In-page Reset Modal -->
+  <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-sm w-full rounded-3xl bg-[#251042] border border-white/20 p-6 shadow-2xl pop-in">
+      <h3 class="text-xl font-black text-white mb-2">Сбросить прогресс?</h3>
+      <p class="text-sm text-purple-200/85 mb-5">
+        Все 300 вопросов будут перемешаны заново, и вы начнёте новый цикл без повторений с 1-го раунда.
+      </p>
+      <div class="flex gap-3">
+        <button id="btn-cancel-reset" type="button" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition">
+          Отмена
+        </button>
+        <button id="btn-confirm-reset" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm transition">
+          Сбросить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ALL_QUESTIONS = [{"id": 1, "question": "ЖЭБК-ні (Жеке электронды білім беру кеңістігі) қарапайым электронды материалдар қоймасынан ажырататын негізгі белгі қайсы?", "options": ["Файлдардың көлемін ұлғайту", "Оқу әрекеттерін біріктіру", "Материалдарды тек мұғалімге ашу", "Интернетті тек сабақта қолдану", "Барлық ресурсты бір форматта сақтау"], "answer": 1}, {"id": 2, "question": "Білім алушы тапсырманы өзіне қолайлы уақытта және кез келген жерден орындады. Бұл ЖЭБК-нің қай артықшылығын көрсетеді?", "options": ["Автоматты бағалау", "Кәсіби даму", "Уақыт пен орын тәуелсіздігі", "Пәндік жіктеу", "Рейтингтік бақылау"], "answer": 2}, {"id": 3, "question": "Оқушы жаңа тақырыпты баяу меңгеріп, материалды бірнеше рет қайталады. Қандай қағидат іске асырылды?", "options": ["Бірыңғай қарқын", "Қатаң бақылау", "Топтық бағалау", "Жеке оқу қарқыны", "Міндетті синхрондау"], "answer": 3}, {"id": 4, "question": "Жүйе тест нәтижелерін өзі тексеріп, қорытынды есеп құрды. Бұл қандай нәтижеге әкеледі?", "options": ["Оқытушы жүктемесін азайту", "Оқу мазмұнын қысқарту", "Кері байланысты тоқтату", "Білім алушыны шектеу", "Сабақ санын көбейту"], "answer": 0}, {"id": 5, "question": "Арнайы білім беру қажеттілігі бар оқушыға бейімделген цифрлық ресурс ұсынылды. Бұл ЖЭБК-нің қай рөлін сипаттайды?", "options": ["Рейтингтік бағалау", "Инклюзивті қолжетімділік", "Коммерциялық ілгерілету", "Пәндік мамандандыру", "Әкімшілік бақылау"], "answer": 1}, {"id": 6, "question": "Мұғалім сайтында сабақ материалын, тапсырманы, форумды және кері байланысты бір жүйеге біріктірді. Сайт қандай қызмет атқарады?", "options": ["Жарнамалық қызмет", "Оқу үдерісін сүйемелдеу", "Тек файл сақтау", "Қаржылық есеп жүргізу", "Техникалық бақылау"], "answer": 1}, {"id": 7, "question": "Ата-ана мұғалім сайтынан тапсырмалар мен оқу нәтижелерін бақылап отыр. Бұл сайттың қандай мүмкіндігін көрсетеді?", "options": ["Ата-анамен өзара әрекет", "Бағаларды жасыру", "Оқуды толық автоматтандыру", "Пән мазмұнын қысқарту", "Сайтты коммерцияландыру"], "answer": 0}, {"id": 8, "question": "Педагог жұмыс тәжірибесін, сабақ жоспарларын және кәсіби жетістіктерін бір жерде жариялағысы келеді. Қай сайт түрі тиімді?", "options": ["Пәндік сайт", "Бірлестік сайты", "Портфолио сайт", "Жаңалықтар сайты", "Коммерциялық сайт"], "answer": 2}, {"id": 9, "question": "Сайт құрылымы курстың тақырыптары мен сыныптық-сабақтық жүйеге сәйкес жасалған. Бұл қай сайт түрі?", "options": ["Портфолио сайт", "Пәндік сайт", "Бірлестік сайты", "Комбинирленген сайт", "Жеке блог"], "answer": 1}, {"id": 10, "question": "Сынып сайтына сабақ кестесі, жаңалықтар, жетістіктер және ата-аналарға арналған ақпарат енгізілді. Оның түрін анықтаңыз.", "options": ["Білім беру сайты", "Пәндік сайт", "Портфолио сайт", "Бірлестік сайты", "Әдістемелік блог"], "answer": 0}, {"id": 11, "question": "Бір сайтта мұғалім портфолиосы, пәндік материалдар және сынып жаңалықтары қатар берілген. Бұл қандай сайт?", "options": ["Комбинирленген сайт", "Пәндік сайт", "Портфолио сайт", "Бірлестік сайты", "Білім беру блогы"], "answer": 0}, {"id": 12, "question": "Мұғалім код жазбай, Google сервистерімен біріктірілген тегін сайт жасағысы келеді. Қай платформа қолайлы?", "options": ["Joomla", "WordPress", "Google Sites", "Tumblr", "Aptana Studio"], "answer": 2}, {"id": 13, "question": "Педагог сайттың қызметін плагиндер арқылы кеңейтіп, құрылымын еркін басқаруды жоспарлады. Қай платформа тиімді?", "options": ["Google Sites", "Blogger", "WordPress", "Medium", "MS Publisher"], "answer": 2}, {"id": 14, "question": "Білім алушы блогта өз көзқарасын дәлелдеп, пікірлерге жауап беріп, қорытынды жасады. Қай дағды басым дамиды?", "options": ["Механикалық есте сақтау", "Сыни ойлау", "Жылдам есептеу", "Техникалық жөндеу", "Файлдарды архивтеу"], "answer": 1}, {"id": 15, "question": "Түлек е-портфолиосын жұмыс берушіге ұсынды. Бұл әрекеттің негізгі мақсаты қандай?", "options": ["Кәсіби әлеуетті көрсету", "Сабақ кестесін құру", "Топтық рейтингті жасыру", "Оқу материалын қысқарту", "Жеке деректі жою"], "answer": 0}, {"id": 16, "question": "Білім алушының нәтижелері алдын ала белгіленген критерийлермен салыстырылып, меңгерілмеген тұстар анықталды. Қай функция орындалды?", "options": ["Мотивациялық", "Диагностикалық", "Рейтингтік", "Мазмұндық", "Ұйымдастырушылық"], "answer": 1}, {"id": 17, "question": "Студенттің дағдылары басқа білім алушылардың нәтижелерімен салыстырылып, орны анықталды. Қай функция қолданылды?", "options": ["Аттестациялық", "Бақылаушы", "Рейтингтік", "Түзетуші", "Рефлексивтік"], "answer": 2}, {"id": 18, "question": "Білім алушы портфолиосын қарап, өз жетістігі мен әлсіз тұстарын бағалады. Бұл қай функцияға жатады?", "options": ["Басқару", "Операциялық", "Рефлексивтік", "Есептік-ақпараттық", "Аттестациялық"], "answer": 2}, {"id": 19, "question": "Портфолиода кәсіби іс-әрекетті дәлелдейтін құжаттар мен нәтижелер жинақталды. Қай функция басым?", "options": ["Есептік-ақпараттық", "Мотивациялық", "Ұйымдастырушылық", "Түзетуші", "Рейтингтік"], "answer": 0}, {"id": 20, "question": "Веб-редактор арқылы е-портфолио құру кезінде пайдаланушыға қандай білім қажет?", "options": ["Тек мәтін теру", "HTML және CSS негіздері", "Тек презентация жасау", "Деректер қорын басқару", "Бейнемонтаж жасау"], "answer": 1}, {"id": 21, "question": "Интерактивті платформаны қарапайым файл қоймасынан ажырататын негізгі мүмкіндік қайсы?", "options": ["Материалдарды бір серверде сақтау", "Мазмұн мен өзара әрекетті басқару", "Файл атауларын автоматты өзгерту", "Құжаттарды бір форматқа түрлендіру", "Қолжетімділікті бір құрылғымен шектеу"], "answer": 1}, {"id": 22, "question": "Сабақта бейне, аудио және интерактивті тапсырмалар қатар қолданылды. Бұл тәсілдің басты нәтижесі қандай?", "options": ["Оқу мазмұнын толық қысқарту", "Бағалау талаптарын жеңілдету", "Сабақ уақытын міндетті ұзарту", "Білім алушы белсенділігін арттыру", "Мұғалім бақылауын толық жою"], "answer": 3}, {"id": 23, "question": "Оқытушы материалдарды тақырыптар мен апталар бойынша модульдерге бөлді. Қай функция қолданылды?", "options": ["Мазмұнды ұйымдастыру", "Нақты уақытта байланысу", "Әлеуметтік топ құру", "Нәтижені автоматты бағалау", "Сыртқы қызметті біріктіру"], "answer": 0}, {"id": 24, "question": "Қашықтан оқуда студент сұрағына бірден жауап беру қажет. Қай құрал ең тиімді?", "options": ["Кейін жіберілетін есеп", "Тек жүктелетін презентация", "Нақты уақыттағы вебинар", "Жабық файлдар мұрағаты", "Автоматты бағалар журналы"], "answer": 2}, {"id": 25, "question": "Тест нәтижелері автоматты тексеріліп, меңгерілмеген тақырыптар анықталды. Қай мүмкіндік іске асты?", "options": ["Мазмұнды модульдеу", "Бұлтты файлдарды сақтау", "Әлеуметтік топтарды құру", "Бейнеконференция өткізу", "Бағалау және кері байланыс"], "answer": 4}, {"id": 26, "question": "Студенттер форумда мәселені талқылап, бір-біріне шешім ұсынды. Қандай функция басым қолданылды?", "options": ["Автоматты тіркеу", "Әлеуметтік өзара әрекет", "Мазмұнды архивтеу", "Жүйелік конфигурация", "Файл форматтау"], "answer": 1}, {"id": 27, "question": "Платформа бұлтты сақтау қызметі мен басқа LMS жүйесіне қосылды. Мұның негізгі пайдасы қандай?", "options": ["Барлық деректі қолмен көшіру", "Кері байланысты уақытша тоқтату", "Курстар санын міндетті азайту", "Құралдарды бір ортада пайдалану", "Материал форматтарын толық шектеу"], "answer": 3}, {"id": 28, "question": "Google Classroom-да оқушы тапсырмаларды күнтізбе мен істер тізімінен көреді. Бұл қандай үдерісті жеңілдетеді?", "options": ["Тапсырмаларды жоспарлау", "Аккаунт қауіпсіздігін тексеру", "Курс дизайнын өзгерту", "Файл түрлерін түрлендіру", "Пайдаланушы дерегін жою"], "answer": 0}, {"id": 29, "question": "Classroom материалдарының Google Drive қалталарына автоматты қосылуы қандай артықшылық береді?", "options": ["Бағаларды автоматты көтеру", "Курсты офлайн жариялау", "Материалдарды жүйелі сақтау", "Оқушы санын шектеу", "Хабарламаларды толық өшіру"], "answer": 2}, {"id": 30, "question": "Мұғалім тапсырманы тексеріп, баға қойып, түсініктеме қосты. Classroom-ның қай артықшылығы көрінді?", "options": ["Жасырын курс құру", "Серверді еркін баптау", "Көптілді интерфейс", "Ашық кодты өзгерту", "Өнімді кері байланыс"], "answer": 4}, {"id": 31, "question": "Google Classroom-да жарнаманың болмауы және деректердің маркетингке қолданылмауы нені сипаттайды?", "options": ["Курсты құрылымдау икемділігі", "Қолжетімділік пен қауіпсіздік", "Тест сұрақтарының әртүрлілігі", "Серверлік басқару мүмкіндігі", "Жеке траекторияны жобалау"], "answer": 1}, {"id": 32, "question": "Студенттің Gmail мекенжайына курс шақыруы жіберілді. Курсқа қосылу үшін келесі әрекет қандай?", "options": ["Жаңа сервер орнату", "Курсты қайта құру", "Drive қалтасын жою", "Шақыруды қабылдау", "Құпиясөзді жариялау"], "answer": 3}, {"id": 33, "question": "Ұйым платформаның кодын өзгертіп, қажеттілігіне сай бейімдегісі келеді. Қай Moodle қасиеті маңызды?", "options": ["Ашық кодтылығы", "Жарнамасыздығы", "Gmail-мен байланысы", "Drive-пен үндестігі", "Күнтізбелік көрінісі"], "answer": 0}, {"id": 34, "question": "Оқу ортасын күрделі конфигурациясыз жылдам іске қосу қажет. Moodle-дің қай нұсқасы қолайлы?", "options": ["Серверлік нұсқа", "Жергілікті редактор", "Бұлттық нұсқа", "Файлдық мұрағат", "Офлайн модуль"], "answer": 2}, {"id": 35, "question": "Студенттерге оқу қарқыны мен мазмұн ретін жеке бейімдеу жоспарланды. Moodle-дің қай артықшылығы сәйкес?", "options": ["Бірыңғай оқу қарқыны", "Тек топтық бағалау", "Жабық курс құрылымы", "Файл көлемін шектеу", "Жеке оқу траекториясы"], "answer": 4}, {"id": 36, "question": "Moodle тестіне уақыт шектеуі мен талпыныс саны берілді. Бұл қандай мүмкіндікті көрсетеді?", "options": ["Материалды еркін жариялау", "Бағалауды икемді баптау", "Форумдарды автоматты жабу", "Серверді бұлтқа көшіру", "Интерфейсті тілге аудару"], "answer": 1}, {"id": 37, "question": "Оқытушы бірнеше таңдау, дұрыс немесе бұрыс және эссе сұрақтарын бір тестке енгізді. Негізгі артықшылық қандай?", "options": ["Файл көлемінің тұрақтылығы", "Курс атауының өзгеруі", "Аккаунт санының азаюы", "Сұрақ түрлерінің әртүрлілігі", "Сервер жүктемесінің жойылуы"], "answer": 3}, {"id": 38, "question": "Moodle қоймасына кестелік дерек пен мәтіндік құжат жүктеу қажет. Қай форматтар сәйкес?", "options": ["DOC және CSV", "PNG және GIF", "MP3 және WAV", "MP4 және MOV", "JPEG және FLV"], "answer": 0}, {"id": 39, "question": "Google сервистерімен жедел жұмыс және қарапайым курс басқару қажет болса, қай платформа тиімді?", "options": ["Moodle Server", "Moodle Cloud", "Google Classroom", "Aptana Studio", "SharePoint Designer"], "answer": 2}, {"id": 40, "question": "Университетке ашық кодты, көптілді, серверде бапталатын және кең тест жүйесі бар орта қажет. Қай шешім сәйкес?", "options": ["Google Classroom", "Google Calendar", "Google Forms", "Google Drive", "Moodle платформасы"], "answer": 4}, {"id": 41, "question": "Мобильді қосымша дегеніміз не?", "options": ["Компьютердің аппараттық құрылғысы", "Мобильді құрылғыларда жұмыс істеуге арналған бағдарламалық жасақтама", "Ақпаратты басып шығару құрылғысы", "Операциялық жүйені орнату құралы", "Компьютерлік желінің бір түрі"], "answer": 1}, {"id": 42, "question": "Мобильді қосымшалар әзірлеу технологиясына байланысты қалай жіктеледі?", "options": ["Мәтіндік, графикалық, дыбыстық", "Жүйелік, қызметтік, ақпараттық", "Ақпараттық, техникалық, педагогикалық", "Нативті, веб, гибридті және кросс-платформалы", "Жергілікті және ғаламдық"], "answer": 3}, {"id": 43, "question": "Нативті мобильді қосымшалардың негізгі ерекшелігі қандай?", "options": ["Белгілі бір операциялық жүйеге арнайы әзірленеді", "Тек браузер арқылы жұмыс істейді", "Тек компьютерде қолданылады", "Құрылғының мүмкіндіктерін пайдаланбайды", "Барлық жағдайда интернетті қажет етеді"], "answer": 0}, {"id": 44, "question": "Нативті қосымшаларды әзірлеудің негізгі кемшілігі қандай?", "options": ["Функционалдық мүмкіндіктерінің болмауы", "Интерфейсінің күрделілігі", "Әр платформаға жеке нұсқа әзірлеуге кететін шығынның жоғары болуы", "Мобильді құрылғыларда жұмыс істемеуі", "Ақпаратты өңдеу жылдамдығының төмендігі"], "answer": 2}, {"id": 45, "question": "Веб-қосымшалар негізінен қандай құрал арқылы іске қосылады?", "options": ["Мәтіндік редактор", "Антивирустық бағдарлама", "Графикалық редактор", "Файлдық менеджер", "Веб-браузер"], "answer": 4}, {"id": 46, "question": "Гибридті мобильді қосымшалардың басты ерекшелігі қандай?", "options": ["Тек Android операциялық жүйесінде жұмыс істеуі", "Веб және нативті қосымшалардың ерекшеліктерін біріктіруі", "Тек мәтіндік ақпаратты өңдеуі", "Мобильді құрылғыларға орнатылмауы", "Тек деректер қорымен жұмыс істеуі"], "answer": 1}, {"id": 47, "question": "React Native технологиясы қандай мақсатта қолданылады?", "options": ["Компьютерлік вирустарды анықтау үшін", "Электрондық кестелерді құру үшін", "Деректерді мұрағаттау үшін", "Кросс-платформалы мобильді қосымшаларды әзірлеу үшін", "Компьютерлік желілерді басқару үшін"], "answer": 3}, {"id": 48, "question": "Білім берудегі мобильді қосымшалардың негізгі функциялары қандай?", "options": ["Ақпарат ұсыну, интерактивті оқыту, коммуникация және аналитика", "Ақпаратты жою және мұрағаттау", "Құрылғыларды жөндеу және жаңарту", "Операциялық жүйелерді орнату", "Тек ойын ұйымдастыру"], "answer": 0}, {"id": 49, "question": "Мұғалімнің цифрлық сауаттылығы дегеніміз не?", "options": ["Тек компьютерді іске қосу қабілеті", "Бағдарламалау тілдерін жатқа білу", "Цифрлық технологияларды тиімді меңгеру және педагогикалық қызметте қолдану қабілеті", "Тек әлеуметтік желілерді пайдалану", "Қағаз құжаттармен жұмыс істеу қабілеті"], "answer": 2}, {"id": 50, "question": "Мобильді қосымшалар мұғалімнің кәсіби дамуына қалай ықпал етеді?", "options": ["Оқу материалдарын пайдалануды шектейді", "Дәстүрлі оқыту әдістерін ғана қолдануға мүмкіндік береді", "Мұғалімнің ақпарат алу мүмкіндігін азайтады", "Кәсіби қарым-қатынасқа кедергі келтіреді", "Онлайн курстар мен тренингтер арқылы жаңа білім мен дағдыларды меңгеруге мүмкіндік береді"], "answer": 4}, {"id": 51, "question": "Білім беруде мобильді қосымшаларды пайдаланудың негізгі артықшылығы қандай?", "options": ["Оқу материалдарының қолжетімділігін төмендету", "Оқу ресурстарына кез келген уақытта және кез келген жерде қол жеткізу", "Білім алушылардың белсенділігін шектеу", "Оқу үдерісін күрделендіру", "Кері байланысты жою"], "answer": 1}, {"id": 52, "question": "Мобильді қосымшаларда интерактивті оқыту қалай жүзеге асырылады?", "options": ["Тек дәріс мәтінін оқу арқылы", "Қағаз құжаттарды толтыру арқылы", "Ақпаратты көшіру арқылы", "Тесттер, викториналар, ойындар және интерактивті тапсырмалар арқылы", "Файлдарды мұрағаттау арқылы"], "answer": 3}, {"id": 53, "question": "Оқыту үдерісін жекелендіру дегеніміз не?", "options": ["Оқу материалдарын білім алушының жеке қажеттіліктері мен қабілеттеріне бейімдеу", "Барлық білім алушыларға бірдей тапсырма беру", "Оқу бағдарламасын толығымен алып тастау", "Тек топтық тапсырмаларды орындау", "Білім алушылардың оқу нәтижелерін ескермеу"], "answer": 0}, {"id": 54, "question": "Мобильді қосымшалардың аналитикалық функциясы қандай мақсатта қолданылады?", "options": ["Құрылғының сыртқы көрінісін өзгерту үшін", "Бағдарламаларды жүктеу үшін", "Білім алушылардың үлгерімін бақылау және оқу нәтижелерін талдау үшін", "Интернет жылдамдығын арттыру үшін", "Электрондық поштаны жою үшін"], "answer": 2}, {"id": 55, "question": "Шет тілдерін үйренуге арналған мобильді қосымшаны көрсетіңіз.", "options": ["Microsoft Excel", "Google Maps", "Adobe Photoshop", "WinRAR", "Duolingo"], "answer": 4}, {"id": 56, "question": "Quizlet қосымшасының негізгі білім беру мүмкіндігі қандай?", "options": ["Бейнематериалдарды монтаждау", "Оқу карточкалары мен жаттығулар арқылы білімді меңгеру және бекіту", "Компьютерлік желіні басқару", "Графикалық кескіндерді өңдеу", "Операциялық жүйені жаңарту"], "answer": 1}, {"id": 57, "question": "Педагогикалық қызметке арналған мобильді қосымшаны таңдаудың негізгі критерийлері қандай?", "options": ["Қосымшаның атауы мен логотипі", "Қосымшаның жарнамалық материалдарының саны", "Қосымшаның тек ақылы болуы", "Функционалдылығы, қолайлылығы, қауіпсіздігі және оқу бағдарламасына сәйкестігі", "Қосымшаның сыртқы дизайны ғана"], "answer": 3}, {"id": 58, "question": "Мобильді қосымшаларды таңдауда деректер қауіпсіздігі неліктен маңызды?", "options": ["Пайдаланушылардың жеке ақпаратын қорғау үшін", "Құрылғының экранын үлкейту үшін", "Қосымшаның түсін өзгерту үшін", "Жарнамалардың санын көбейту үшін", "Интернет трафигін арттыру үшін"], "answer": 0}, {"id": 59, "question": "Мобильді қосымшалардың тұрақты жаңартылып отыруы қандай мүмкіндік береді?", "options": ["Оқу материалдарын жоюға", "Қосымшаның жұмысын шектеуге", "Қауіпсіздікті жақсартуға, қателерді түзетуге және функционалдық мүмкіндіктерді жетілдіруге", "Пайдаланушылар санын міндетті түрде азайтуға", "Қосымшаны пайдалануға тыйым салуға"], "answer": 2}, {"id": 60, "question": "Мобильді қосымшаларды педагогикалық қызметте пайдаланудың негізгі мақсаты қандай?", "options": ["Мұғалімді толығымен алмастыру", "Білім алушылардың оқу уақытын шектеу", "Дәстүрлі оқытудан толық бас тарту", "Тек ойын-сауық ұйымдастыру", "Оқыту сапасын арттыру, оқу үдерісін тиімді ұйымдастыру және цифрлық сауаттылықты дамыту"], "answer": 4}, {"id": 61, "question": "Деректерді талдау дегеніміз не?", "options": ["Жинақталған ақпаратты жүйелі өңдеу, есептеу және нәтижелерді түсіндіру үдерісі", "Ақпаратты тек сақтау үдерісі", "Деректерді кездейсоқ жою үдерісі", "Компьютерлік желіні орнату үдерісі", "Мәтінді пішімдеу үдерісі"], "answer": 0}, {"id": 62, "question": "Білім беру аналитикасының негізгі мақсаты қандай?", "options": ["Оқу деректерін талдау арқылы білім сапасын арттыру", "Оқу материалдарын мұрағаттау", "Компьютерлердің техникалық сипаттамаларын анықтау", "Оқу бағдарламаларын жою", "Интернет желісінің жылдамдығын өлшеу"], "answer": 0}, {"id": 63, "question": "Статистикалық талдау әдістері неге негізделеді?", "options": ["Ықтималдық теориясы мен статистикаға", "Графикалық дизайнға", "Файлдарды сығу технологиясына", "Желілік хаттамаларға", "Мәтінді автоматты аударуға"], "answer": 0}, {"id": 64, "question": "Машиналық оқыту деректерді талдауда қандай мүмкіндік береді?", "options": ["Деректердегі күрделі заңдылықтарды анықтап, болжам жасауға", "Тек кестелердің сыртқы көрінісін өзгертуге", "Файлдарды қолмен сұрыптауға", "Деректерді талдаусыз сақтауға", "Мәтіндік құжаттарды басып шығаруға"], "answer": 0}, {"id": 65, "question": "Регрессиялық талдаудың негізгі міндеті қандай?", "options": ["Айнымалылар арасындағы тәуелділікті модельдеу және сандық мәндерді болжау", "Объектілерді ұқсастығына қарай топтастыру", "Кестедегі қайталанатын жолдарды жою", "Деректерді алфавит бойынша сұрыптау", "Мәтіндік ақпаратты кодтау"], "answer": 0}, {"id": 66, "question": "Сызықтық регрессия қандай байланысты сипаттайды?", "options": ["Айнымалылар арасындағы сызықтық байланысты", "Тек кездейсоқ байланысты", "Тек логикалық шарттарды", "Объектілердің санаттарға бөлінуін", "Кластер орталықтарының орналасуын"], "answer": 0}, {"id": 67, "question": "Көптік регрессияның негізгі ерекшелігі қандай?", "options": ["Болжам жасау үшін бірнеше тәуелсіз айнымалыны пайдалану", "Тек бір тәуелсіз айнымалыны пайдалану", "Деректерді тек екі санатқа бөлу", "Деректерді кездейсоқ топтастыру", "Тек мәтіндік мәндерді санау"], "answer": 0}, {"id": 68, "question": "Полиномиялық регрессия қандай жағдайда қолданылады?", "options": ["Айнымалылар арасындағы сызықтық емес тәуелділікті модельдеу кезінде", "Деректерді алфавит бойынша реттеу кезінде", "Кестеге жаңа баған қосу кезінде", "Деректерді тек екі санатқа бөлу кезінде", "Қайталанатын жазбаларды жою кезінде"], "answer": 0}, {"id": 69, "question": "Жіктеу әдісінің негізгі міндеті қандай?", "options": ["Объектілерді алдын ала анықталған санаттарға жатқызу", "Сандық мәндердің орташа шамасын есептеу", "Кластер орталықтарын қайта есептеу", "Кестенің ұяшықтарын біріктіру", "Деректерді графикке айналдыру"], "answer": 0}, {"id": 70, "question": "Логистикалық регрессия бинарлық жіктеуде не үшін қолданылады?", "options": ["Объектінің екі санаттың біріне жату ықтималдығын бағалау үшін", "Сандық мәндердің қосындысын есептеу үшін", "Кластерлердің орталығын анықтау үшін", "Кестедегі бағандарды біріктіру үшін", "Деректерді өсу ретімен сұрыптау үшін"], "answer": 0}, {"id": 71, "question": "Шешім ағашындағы жапырақтар нені білдіреді?", "options": ["Жіктеудің соңғы нәтижелерін", "Бастапқы деректердің файл атауларын", "Тексерілетін белгілердің барлық атауларын", "Кестенің баған тақырыптарын", "Кластерлердің бастапқы орталықтарын"], "answer": 0}, {"id": 72, "question": "Кластерлеу әдісінің негізгі ерекшелігі қандай?", "options": ["Объектілерді ұқсастықтары бойынша топтастыру", "Объектілерді міндетті түрде дайын санаттарға жатқызу", "Тек орташа мәнді есептеу", "Деректерді уақыт бойынша сұрыптау", "Сандық мәндерді мәтінге түрлендіру"], "answer": 0}, {"id": 73, "question": "K-means алгоритміндегі k параметрі нені білдіреді?", "options": ["Кластерлердің алдын ала белгіленген санын", "Деректердегі бағандар санын", "Ең үлкен сандық мәнді", "Қайталанулардың міндетті санын", "Деректердің орташа мәнін"], "answer": 0}, {"id": 74, "question": "Excel және Google Sheets бағдарламаларындағы AVERAGE (СРЗНАЧ) функциясы не үшін қолданылады?", "options": ["Арифметикалық орташа мәнді есептеу үшін", "Ең үлкен мәнді анықтау үшін", "Шартқа сәйкес ұяшықтарды санау үшін", "Кестеден мән іздеу үшін", "Логикалық шартты тексеру үшін"], "answer": 0}, {"id": 75, "question": "IF (ЕСЛИ) функциясының негізгі қызметі қандай?", "options": ["Логикалық шартқа байланысты нәтиже қайтару", "Барлық сандық мәндерді қосу", "Орташа мәнді есептеу", "Деректерді автоматты сұрыптау", "Кестеден қайталанатын жолдарды жою"], "answer": 0}, {"id": 76, "question": "VLOOKUP (ВПР) функциясы қандай қызмет атқарады?", "options": ["Кестенің бірінші бағанынан мән іздеп, сол жолдағы көрсетілген бағанның мәнін қайтару", "Ұяшықтардың орташа мәнін есептеу", "Шартқа сәйкес ұяшықтар санын анықтау", "Кестедегі ең кіші мәнді табу", "Диаграмма құру"], "answer": 0}, {"id": 77, "question": "COUNTIF (СЧЁТЕСЛИ) функциясы қандай мақсатта қолданылады?", "options": ["Берілген шартқа сәйкес келетін ұяшықтар санын есептеу", "Барлық мәндердің орташа шамасын есептеу", "Кестеден басқа бағанның мәнін іздеу", "Сандық мәндердің қосындысын есептеу", "Мәтінді алфавит бойынша реттеу"], "answer": 0}, {"id": 78, "question": "Электрондық кестедегі сүзгілеу құралының қызметі қандай?", "options": ["Белгіленген шартқа сәйкес келетін жолдарды көрсету", "Барлық жолдарды бір ұяшыққа біріктіру", "Кестедегі деректерді толығымен жою", "Барлық мәндердің орташа шамасын есептеу", "Деректерді міндетті түрде өсу ретімен орналастыру"], "answer": 0}, {"id": 79, "question": "Жиынтық кестелер (сводные таблицы) қандай мақсатта пайдаланылады?", "options": ["Деректерді топтау, жинақтау және қорытынды көрсеткіштерді есептеу", "Тек ұяшықтардың түсін өзгерту", "Құжатты құпиясөзбен қорғау", "Мәтіндік қателерді автоматты түзету", "Электрондық хаттарды жіберу"], "answer": 0}, {"id": 80, "question": "Мұғалім оқу үлгерімінің төмендеуін диаграмма арқылы анықтаса, қандай әрекет жасағаны дұрыс?", "options": ["Нәтижелерді талдап, қиындық туғызған тақырыптар бойынша қосымша қолдау ұйымдастыру", "Талдау нәтижелерін елемеу", "Барлық білім алушылардың бағасын бірдей өзгерту", "Алдыңғы нәтижелерді кестеден жою", "Оқу материалдарын талдаусыз күрделендіру"], "answer": 0}, {"id": 81, "question": "Қай тапсырма жобалық оқытуға тән?", "options": ["Мәтіндегі терминдерді жатқа айту", "Дайын слайдтағы сызбаны дәптерге көшіру", "Оқушылар қиналатын тақырыпқа арнап тренажер әзірлеу", "Дәрісті тыңдап, негізгі анықтамаларды жазу", "Үлгідегі әрекеттерді бейнежазба бойынша қайталау"], "answer": 2}, {"id": 82, "question": "Топ сөздік қорды дамытуға арналған сандық сабақ әзірлемек. Қай тұжырым оқушының күтілетін оқу нәтижесін көрсетеді?", "options": ["Сабаққа бес сурет қосылады", "Топ тапсырмаларды жұмаға дейін дайындайды", "Мұғалім мысалдарды дауыстап оқиды", "Жаңа сөздер бірінші экранда көрсетіледі", "Оқушы жаңа сөздерді сөйлемде орынды қолданады"], "answer": 4}, {"id": 83, "question": "Топ мүшелері бір тапсырманы қатар орындап, басқа тапсырманы бастамай қалды. Жоспарлау кезінде мұның алдын алу үшін не істеу керек?", "options": ["Әр тапсырмаға жауапты адамды белгілеу", "Жобаға ортақ атау таңдау", "Слайдтарға бірдей үлгі қолдану", "Қорғауға шақырылатын сарапшыларды анықтау", "Таныстырылымның ұзақтығын келісу"], "answer": 0}, {"id": 84, "question": "Қай тапсырма пәнаралық байланысты қажет етеді?", "options": ["Сөздіктегі атауларды әліпби ретімен орналастыру", "Бейнежазбадағы артық кадрларды қиып алу", "Слайдтағы мәтіннің қаріп өлшемін өзгерту", "Ауа температурасын графикке түсіріп, оның маусымдық өзгерісін түсіндіру", "Дыбыс жолағының басы мен соңын белгілеу"], "answer": 3}, {"id": 85, "question": "Екі дереккөзде бір құбылыс әртүрлі түсіндірілген. Студенттің қай әрекеті сыни ойлауды көрсетеді?", "options": ["Кейінірек жарияланған түсіндірмені таңдау", "Екі түсіндірменің дәлелдерін салыстырып, қорытынды жасау", "Мәтіні қысқа дереккөзді таңдау", "Іздеу нәтижесінде бірінші шыққан нұсқаны алу", "Топ мүшелеріне таныс түсіндірмені пайдалану"], "answer": 1}, {"id": 86, "question": "Қай әрекет жобаны іске асыру кезеңіне жатады?", "options": ["Жоба шешетін мәселені тұжырымдау", "Топ мүшелерінің рөлдерін бөлу", "Жұмыстың күнтізбелік жоспарын құру", "Дайын өнімді сарапшылар алдында қорғау", "Жиналған материалдан сабақтың алғашқы нұсқасын әзірлеу"], "answer": 4}, {"id": 87, "question": "Топ «Бейнедегі қысқа үзілістер материалды есте сақтауға көмектесе ме?» деген сұрақты зерттейді. Қай әрекет болжамды тексеруге мүмкіндік береді?", "options": ["Көрермендерден ұнататын бейнесабақтарын атауды сұрау", "Бір бейненің үзіліспен және үзіліссіз нұсқасын көрген екі топтың тест нәтижелерін салыстыру", "Танымал бейнесабақтардағы үзілістердің санын есептеу", "Бірнеше бейнеплатформадағы қаралым санын салыстыру", "Мұғалімдерден бейне ұзақтығына қатысты пікір жинау"], "answer": 1}, {"id": 88, "question": "Қай тапсырмада шығармашылық жобаның негізгі мақсаты айқын көрінеді?", "options": ["Сауалнама нәтижелері бойынша оқу әдеттерін сипаттау", "Оқушылар жиі қателесетін есептерді анықтау", "Өз сценарийі бойынша оқу анимациясын жасау", "Екі жаттығу тәсілінің тиімділігін салыстыру", "Электрондық журналдағы жазбалардың толықтығын тексеру"], "answer": 2}, {"id": 89, "question": "Оқушылар микроскопты сабаққа дайындағанда қадамдардың ретін шатастырады. Қай өнім осы практикалық мәселені шешеді?", "options": ["Қадамдары суретпен рет-ретімен көрсетілген электрондық нұсқаулық", "Микроскоптың шығу тарихы туралы подкаст", "Үлкейтіп түсірілген жасушалардың фотогалереясы", "Микроскоп түрлері туралы қысқа бейнедәріс", "Микроскоп бағаларын салыстыратын кесте"], "answer": 0}, {"id": 90, "question": "Қай мақсат әлеуметтік жобаға тән?", "options": ["Екі оқу әдісінің тиімділігін тәжірибе арқылы салыстыру", "Авторлық мультфильмнің кейіпкерлерін ойлап табу", "Есте сақтау туралы ғылыми болжамды тексеру", "Ауыл тұрғындарына тегін сандық сабақтар арқылы электрондық қызметтерді меңгеруге көмектесу", "Зертханалық өлшеу нәтижелерін есептейтін кесте жасау"], "answer": 3}, {"id": 91, "question": "Топқа идеяларды ортақ тақтаға стикер түрінде орналастырып, тақырып бойынша топтастыру қажет. Дәрісте аталған қай құрал осыған арналған?", "options": ["Miro", "Camtasia", "Adobe Premiere", "Movavi Video Editor", "Prezi"], "answer": 0}, {"id": 92, "question": "Бейнесабақтың бірнеше үзіндісін біріктіріп, дыбысты кадрлармен сәйкестендіру үшін қай құрал қолайлы?", "options": ["Trello", "Padlet", "Adobe Premiere", "Miro", "Google Forms"], "answer": 2}, {"id": 93, "question": "Студент оқу материалын онлайн-курс түрінде ұсынбақ. Қай құрылым осы форматқа сәйкес келеді?", "options": ["Терминдер мен суреттер берілген бір инфографика", "Бір құбылысты түсіндіретін қысқа анимация", "Сабақтың қысқаша мазмұны жазылған бір слайд", "Тапсырмалары мен кері байланысы бар бірізді модульдер", "Маманмен сұхбаттың аудиожазбасы"], "answer": 3}, {"id": 94, "question": "Сандық сабақтың қай элементі оқушыны мазмұнмен белсенді әрекеттесуге тартады?", "options": ["Автоматты түрде ауысатын суреттер", "Нысандарды топтарға бөліп, нәтижесін тексеруге арналған тапсырма", "Экранда біртіндеп пайда болатын тақырып", "Слайдпен бірге ойнатылатын фондық әуен", "Сабақ соңындағы әдебиеттер тізімі"], "answer": 1}, {"id": 95, "question": "Студент интернеттен сабағына сурет іздейді. Қай белгі суретті ашық лицензия шарттарымен пайдалануға болатынын көрсетеді?", "options": ["Сурет іздеу нәтижесінде бірінші тұр", "Сурет бірнеше білім беру сайтында бар", "Файл тіркелусіз жүктеледі", "Суретте сутаңба жоқ", "Автор қолдануға рұқсат беретін Creative Commons лицензиясын көрсеткен"], "answer": 4}, {"id": 96, "question": "Студент сандық сабақты компьютер мен телефонда тексереді. Қай нәтиже техникалық ақауды көрсетеді?", "options": ["Оқушыға терминнің мағынасы түсініксіз", "Телефонда жауапты жіберу батырмасы жұмыс істемейді", "Бір мысал сабақтың тақырыбына сәйкес келмейді", "Тапсырма сынып деңгейіне тым күрделі", "Қорытындыда негізгі ұғым аталмаған"], "answer": 1}, {"id": 97, "question": "Бағалау кезінде сандық сабақтың мазмұн сапасы тексеріледі. Қай сұрақ осы критерийге сәйкес келеді?", "options": ["Батырмалар екі құрылғыда да жұмыс істей ме?", "Экрандағы жазуларды оқу ыңғайлы ма?", "Баяндаушы сұрақтарға түсінікті жауап берді ме?", "Оқушы тапсырмаға өз жауабын енгізе ала ма?", "Материал дәл, толық және оқу мақсатына сай ма?"], "answer": 4}, {"id": 98, "question": "Екі топ дайын өнімдерімен алмасып, бір-бірінің жұмысын ортақ критерийлер бойынша бағалады. Бұл қандай бағалау әдісі?", "options": ["Өзара бағалау", "Өзін-өзі бағалау", "Тәлімгердің сараптамалық бағалауы", "Автоматты тестілеу", "Оқытушының жеке бағалауы"], "answer": 0}, {"id": 99, "question": "Студент өнімнің қалай жетілдірілгенін жоба портфолиосында көрсеткісі келеді. Қай материалдар бұл өзгерісті байқауға мүмкіндік береді?", "options": ["Топ мүшелерінің тізімі мен қорғау кестесі", "Пән бағдарламасы мен сабақ кестесі", "Дайын өнімнің атауы мен мұқабасы", "Алғашқы нұсқа, алынған пікірлер және түзетілген нұсқа", "Бағдарламалардың атаулары мен жүктеу сілтемелері"], "answer": 3}, {"id": 100, "question": "Студент бөлшектерді салыстыруға арналған тренажерін қорғайды. Қай түсіндірме оның әдістемелік таңдауын негіздейді?", "options": ["Жобаны қорғау уақыты алдын ала белгіленді", "Барлық слайдқа бір түсті фон таңдалды", "Оқушы бөліктерді жылжытып, қай бөлшек үлкен екенін көре алады", "Тренажердің файлдары бір бумаға жиналды", "Жұмысқа пайдаланылған бағдарлама компьютерде орнатылған"], "answer": 2}, {"id": 101, "question": "Пол Гилстердің пікірінше, цифрлық сауаттылықтың мәні неде?", "options": ["пернетақтамен жылдам жұмыс істей білуде", "желілік жабдықтарды дұрыс баптай білуде", "пернелерді емес, идеяларды меңгеруде", "бағдарламалау тілдерін терең меңгеруде", "электрондық құжат айналымын жүргізуде"], "answer": 2}, {"id": 102, "question": "Мұғалім Word пен Excel-де еркін жұмыс істейді, бірақ интернеттен алынған ақпараттың дұрыстығы мен сенімділігін бағаламайды. Бұл қай дағдының жеткіліксіздігін көрсетеді?", "options": ["компьютерлік сауаттылық", "сандық топта жұмыс істеу", "медиа-контент құру", "технологиялық инновацияларды игеру", "ақпараттық сауаттылық"], "answer": 4}, {"id": 103, "question": "Мұғалім әлеуметтік желіде тараған жаңалықты сыныпқа айтпас бұрын бірнеше сенімді көзбен салыстырып тексерді. Бұл медиасауаттылықтың қай аспектісін көрсетеді?", "options": ["медиа-контент құру дағдыларын", "сыни тұрғыдан ойлауды", "зияткерлік меншікке құрметті", "жеке деректерді қорғауды", "медиа ортаны түсінуді"], "answer": 1}, {"id": 104, "question": "Әлеуметтік медиа алгоритмдері мен жарнама механизмдерінің жұмысын түсіну медиасауаттылықтың қай аспектісіне жатады?", "options": ["медиа ортаны түсіну", "сыни тұрғыдан ойлау", "медиа-контент құру", "тарату этикасы", "ақпараттық қауіпсіздікті дамыту"], "answer": 0}, {"id": 105, "question": "Мұғалім директорға ресми есеп жібереді, ал әріптесімен жедел бейресми сұрақты талқылайды. Қай арналар тиімді?", "options": ["әлеуметтік желі және бейнеконференция", "мессенджер және корпоративті пошта", "бейнеконференция және әлеуметтік желі", "корпоративті пошта және мессенджер", "әлеуметтік желі және мессенджер"], "answer": 3}, {"id": 106, "question": "Деректердің бұзылу тәуекелдерін ескеріп, жеке ақпаратты ашық бермеу коммуникациялық сауаттылықтың қай аспектісіне жатады?", "options": ["ақпаратты сыни бағалау", "қарым-қатынас этикасы", "жеке деректер мен құпиялылықты қорғау", "сандық топта жұмыс істеу", "түсінікті мазмұн жасау"], "answer": 2}, {"id": 107, "question": "Бұлтты технологиялар мен жобаларды басқару платформаларын (Trello, Notion) қолдану технологиялық инновациялардың қай саласына мысал бола алады?", "options": ["медицина", "қаржы", "туризм", "өнеркәсіп", "жұмыс процестері"], "answer": 4}, {"id": 108, "question": "Студент басқа автордың мәтінін сілтемесіз өз жұмысына енгізді. Бұл қай қағидатты бұзады?", "options": ["академиялық адалдық", "желілік этикет", "әлеуметтік инклюзия", "жеке өмірге құрмет", "электрондық коммерция ережесі"], "answer": 0}, {"id": 109, "question": "Сандық ортада инклюзияны ілгерілету нені білдіреді?", "options": ["барлық контентті бір тілде ғана жариялауды", "пайдаланушылардан көбірек деректер жинап алуды", "қашықтан оқытуды барлығына міндетті ету", "мүмкіндігі шектеулі адамдарға технологияны қолжетімді ету", "барлық оқушыға бірдей оқу тапсырмасын беруді"], "answer": 3}, {"id": 110, "question": "Фишинг пен алаяқтықты тану қабілеті құқықтық аспектінің қай бөліміне жатады?", "options": ["авторлық құқық", "киберқылмысқа қарсы іс-қимыл", "дербес деректерді қорғау", "электрондық коммерция", "мазмұнмен жұмыс ережелері"], "answer": 1}, {"id": 111, "question": "Білім беру процесіне қатысушылардың деректерінің қауіпсіздігін қамтамасыз ететін ҚР заңы қайсы?", "options": ["ҚР «Білім туралы» Заңы", "«Цифрлық Қазақстан» бағдарламасы", "«Дербес деректер және оларды қорғау туралы» Заң", "білім мен ғылымды дамытудың 2020–2025 жылдарға арналған бағдарламасы", "ҚР Еңбек кодексі"], "answer": 2}, {"id": 112, "question": "Төмендегілердің қайсысы «Цифрлық Қазақстан» бағдарламасының міндеттеріне жатпайды?", "options": ["онлайн оқыту инфрақұрылымын құру", "басқарудың зияткерлік жүйелерін енгізу", "мұғалімдердің цифрлық сауаттылығын арттыру", "оқушылардың цифрлық сауаттылығын арттыру", "дәстүрлі оқытуды толық алмастыру"], "answer": 4}, {"id": 113, "question": "Мұғалім күрделі тақырыпты түсіндіру үшін экранды жазып, бейне сабақ жасағысы келеді. Қай құрал қолайлы?", "options": ["Mentimeter", "Screencast-O-Matic", "Quizizz", "Kundelik.kz", "Kahoot"], "answer": 1}, {"id": 114, "question": "Оқу үлгерімі мен сабаққа қатысуды Excel немесе Google Sheets-те есепке алу мұғалімнің қай практикалық бағытына жатады?", "options": ["әкімшілік жұмысты автоматтандыру", "онлайн-коммуникацияны ұйымдастыру", "сандық мазмұнды әзірлеу", "өзін-өзі дамыту", "сандық қауіпсіздікті арттыру"], "answer": 0}, {"id": 115, "question": "Нормативтік-құқықтық базаның білім беруді цифрландырудағы маңызы неде?", "options": ["бағдарламалық құралдардың бағасын төмендетуде", "оқу жылының ұзақтығын қысқартуда", "педагогтердің санын көбейтуде", "қатысушыларды құқықтық қорғауда", "мектептерді жеке меншікке беруде"], "answer": 3}, {"id": 116, "question": "Банк деректер қорына рұқсатсыз өзгеріс енгізіліп, шот сомалары бұрмаланды. CIA бойынша қай қағидат бұзылды?", "options": ["қолжетімділік", "құпиялылық", "тұтастық", "аутентификация", "аудит"], "answer": 2}, {"id": 117, "question": "Оқу порталына DDoS шабуылы жасалып, студенттер сайтқа кіре алмады. Қай қағидат бұзылды?", "options": ["қолжетімділік", "тұтастық", "құпиялылық", "авторизация", "резервтеу"], "answer": 0}, {"id": 118, "question": "Электрондық поштаға «банктен» хат келді: «Картаңыз бұғатталды, сілтеме арқылы деректерді растаңыз». Бұл қандай қауіп?", "options": ["DDoS шабуылы", "желілік құрт", "рұқсатсыз физикалық кіру", "фишинг", "жүйелік ақау"], "answer": 3}, {"id": 119, "question": "Шифрланған файлдар ағып кетсе, шабуылдаушыға оларды оқу үшін не қажет?", "options": ["сақтық көшірме", "хэш-мән", "цифрлық қолтаңба", "брандмауэр ережесі", "шифрды шешу кілті"], "answer": 4}, {"id": 120, "question": "Пайдаланушы құпия сөзді енгізіп, кейін телефонға келген кодты растайды. Бұл қай факторлардың үйлесімі?", "options": ["сіз білетін нәрсе + Сіз бар екендігіңіз", "сіз білетін нәрсе + Сізде бар нәрсе", "сізде бар нәрсе + Сіз бар екендігіңіз", "сіз білетін нәрсенің екі түрі", "сізде бар нәрсенің екі түрі"], "answer": 1}, {"id": 121, "question": "Саусақ ізі арқылы жүйеге кіру қай аутентификация факторына жатады?", "options": ["сіз білетін нәрсе", "сізде бар нәрсе", "сіз бар екендігіңіз", "сіз орналасқан жер", "сіз орындайтын әрекет"], "answer": 2}, {"id": 122, "question": "Барлық тіркелгі үшін бір құпия сөзді қолданудың негізгі қаупі қандай?", "options": ["құпия сөзді еске сақтау қиындайды", "қызметтердің жұмыс жылдамдығы төмендейді", "қолданылатын серверлер шамадан тыс жүктеледі", "деректер автоматты түрде шифрланбай қалады", "біреуі бұзылса, қалғандары да ашылады"], "answer": 4}, {"id": 123, "question": "Құпия сөзді ойланбастан жиі өзгертудің қандай қаупі бар?", "options": ["тіркелгі автоматты түрде бұғатталады", "оңай болжанатын әлсіз құпия сөз таңдалуы мүмкін", "екі факторлы аутентификация өшіріледі", "шифрлау кілті жарамсыз болады", "антивирус жұмысын тоқтатады"], "answer": 1}, {"id": 124, "question": "«Ақпараттық қауіпсіздік» ұғымы «ақпаратты қорғаудан» немен кеңірек?", "options": ["аутентификация, аудит және басып кіруді анықтау", "тек шифрлау мен кілттерді басқару", "тек үй-жайды физикалық қорғау", "тек вирусқа қарсы бағдарламалар", "тек резервтік көшірмелер жасау"], "answer": 0}, {"id": 125, "question": "Ұйымда пайдаланушылардың әрекеттері журналға тіркеліп, мерзімді түрде қауіпсіздік аудиті жүргізіледі. Бұл ең алдымен нені қамтамасыз етеді?", "options": ["жұмыс жылдамдығын арттыруды", "сақтық көшірмелерді автоматты түрде жоюды", "құпия сөздердің мерзімсіз жарамдылығын", "бағдарламалық құралдардың бағасын төмендетуді", "бұзушылықтар мен осалдықтарды анықтауды"], "answer": 4}, {"id": 126, "question": "Қай шара ақпарат тұтастығын қамтамасыз етуге бағытталған?", "options": ["шифрлау", "көп факторлы аутентификация", "қол жеткізу құқықтарын саралау", "деректердің ағып кетуін бақылау", "цифрлық қолтаңба"], "answer": 4}, {"id": 127, "question": "Деректердің желі арқылы тасымалдануын қорғауды қай технология қамтамасыз етеді?", "options": ["брандмауэр", "SSL/TLS", "антивирус", "сақтық көшірме", "құм жәшігі"], "answer": 1}, {"id": 128, "question": "Қауіпсіздік саясатындағы «қол жеткізуді басқару» нені қамтиды?", "options": ["тәуекелдерді бағалау және сақтандыру", "оқиғаларды жіктеу және тергеу", "қызметкерлерді оқыту және хабардарлық", "сәйкестендіру, аутентификация, құқықтарды саралау", "деректерді шифрлау және сақтық көшірме"], "answer": 3}, {"id": 129, "question": "Төмендегілердің қайсысы қауіпсіздік оқиғаларын басқару рәсіміне кірмейді?", "options": ["қол жеткізу құқықтарын жүйелі қарау", "оқиғаларды анықтау және жіктеу", "хабарландыру және күшейту процедуралары", "оқиғаларды тергеу және талдау әдістері", "оқиға туралы тиісті тұлғаларды хабардар ету"], "answer": 0}, {"id": 130, "question": "Қазақстанда ақпараттық қауіпсіздік саласындағы мемлекеттік саясатты іске асыруға жауапты орган қайсы?", "options": ["киберқауіпсіздік орталығы", "ұлттық статистика бюросы", "бас прокуратура", "ақпараттық қауіпсіздік комитеті", "ұлттық банк"], "answer": 3}, {"id": 131, "question": "«Қашықтықтан оқыту» термині шартты болып табылады, өйткені ол:", "options": ["оқу орны мен студенттің арасындағы географиялық қашықтықты көрсетеді", "тек интернет арқылы өтетін сабақтарды ғана білдіреді", "білім көзі мен оқушы арасындағы ақпарат тасымалдаушыны білдіреді", "тек бейнеконференция арқылы өтетін оқытуды атайды", "оқытушы мен оқушы бір уақытта қатысатын оқытуды көрсетеді"], "answer": 2}, {"id": 132, "question": "Студенттер тобы бір уақытта, нақты уақыт режимінде оқитын қашықтықтан оқыту түрі:", "options": ["синхронды оқыту", "асинхронды оқыту", "гибридті (аралас) білім", "автономды оқыту", "жобалық оқыту"], "answer": 0}, {"id": 133, "question": "Асинхронды оқытудың басты белгісі:", "options": ["барлық студент сабаққа бір уақытта бейнеконференция арқылы қосылады", "оқытушы сабақты тек тікелей эфирде өткізеді", "оқу барысында студенттердің өзара байланысына тыйым салынады", "сабақ материалдары тек қағаз түрінде беріледі", "студенттер бір-біріне тәуелсіз және ыңғайлы уақытта оқиды"], "answer": 4}, {"id": 134, "question": "Дәріске сәйкес онлайн оқыту мен қашықтықтан оқытудың айырмашылығы:", "options": ["қашықтықтан оқыту нақты уақыт режимінде өтеді, ал онлайн оқыту тек өзіндік жұмысқа құрылады", "онлайн оқыту нақты уақыт режимінде өтеді, ал қашықтықтан оқытуда өзіндік жұмыс көбірек", "онлайн оқытуға интернет қажет емес, ал қашықтықтан оқытуға қажет", "қашықтықтан оқыту тек вебинарлардан тұрады, онлайн оқыту – тек мәтіндік материалдан", "екеуінің арасында ешқандай айырмашылық жоқ, олар толық бірдей"], "answer": 1}, {"id": 135, "question": "LMS дегеніміз:", "options": ["бейнеконференция мен чат өткізуге арналған қызмет", "ойын элементтері бар викториналар мен квиздер жиынтығы", "оқу материалдарын орналастыруға арналған бейне хостингі", "курс құруға, оқуды бақылауға және сертификат беруге арналған жүйе", "оқу әдебиеттерінің электрондық каталогы мен кітапханасы"], "answer": 3}, {"id": 136, "question": "Геймификация құралдарының мақсаты:", "options": ["студенттің жеке басын сәйкестендіру", "ойын элементтері арқылы студенттердің белсенділігін арттыру", "оқу материалдарын бұлтта сақтау", "оқу кестесін автоматты түрде құру", "тестілеу нәтижелерін құпия ұстау"], "answer": 1}, {"id": 137, "question": "Қашықтықтан оқытуда білім алушыға белгілі бір уақытқа берілетін оқу-әдістемелік құралдар жиынтығы:", "options": ["резюме", "портфолио", "квиз", "прокторинг", "кейс"], "answer": 4}, {"id": 138, "question": "Дәріске сәйкес қашықтықтан оқытудың әдістемелік ерекшелігінде басты назарда тұрғаны:", "options": ["оқытушының дәріс оқу шеберлігі", "оқу орнының материалдық-техникалық базасы", "студенттің білім, білік, дағдыны игерудегі жеке оқу қызметі", "топтық сабақтың бекітілген кестесі", "бақылау жұмыстарының жалпы саны"], "answer": 2}, {"id": 139, "question": "Студенттерге педагогтер, тьюторлар және ғылыми жетекшілер телефон, электрондық пошта, Skype арқылы ғылыми-техникалық көмек көрсететін оқыту әдісі:", "options": ["жоба әдісі", "проблемалық оқыту әдісі", "зерттеу әдісі", "автономды оқыту әдісі", "диалог әдісі"], "answer": 4}, {"id": 140, "question": "Проблемалық оқыту әдісінде мұғалімнің рөлі:", "options": ["мәселенің дайын шешімін толық түсіндіреді", "студенттердің арасындағы талқылауға тыйым салады", "бақылау нәтижелерін ғана жариялайды", "тек оқу процесін басқарады", "материалды дәріс түрінде жаттатады"], "answer": 3}, {"id": 141, "question": "Дәріске сәйкес «модератор және тәлімгер» рөліндегі оқытушының әрекеті:", "options": ["тек дайын дәріс жазбаларын платформаға жүктеп, қатыспау", "чатта, форумда немесе бейне чатта талқылауларды ұйымдастыру", "студенттердің сұрақтарына жауап беруден бас тарту", "бағалауды тек соңғы емтиханмен шектеу", "кері байланыс алудан бас тарту"], "answer": 1}, {"id": 142, "question": "Дәрісте танымал LMS ретінде аталған платформа:", "options": ["Kahoot!", "Miro", "Mentimeter", "Padlet", "Blackboard"], "answer": 4}, {"id": 143, "question": "Онлайн оқыту үшін дәрісте көрсетілген интернеттің өткізу жылдамдығының ең төменгі талабы:", "options": ["100-200 кбит/с", "1-2 Мбит/с", "кемінде 5-10 Мбит/с", "50-60 Мбит/с", "500 Мбит/с"], "answer": 2}, {"id": 144, "question": "Деректердің қауіпсіздігін қамтамасыз ету үшін дәрісте ұсынылған шара:", "options": ["аутентификациясы бар қорғалған платформаны пайдалану", "барлық студентке бір ортақ парольді беру", "оқу материалдарын тек жалпыға ашық сайтта жариялау", "дербес деректерді жалпы тізімде көрсету", "платформаны таңдағанда құпиялылықты ескермеу"], "answer": 0}, {"id": 145, "question": "Онлайн тестілеуде көшіру мүмкіндігін азайту үшін дәрісте аталған шара:", "options": ["тест уақытын шектеусіз қалдыру", "барлық топқа сұрақтардың бір нұсқасын беру", "дұрыс жауаптарды тесттен бұрын жариялау", "прокторинг және сұрақтарды кездейсоқ таңдау", "тестті ашық кітапқа ауыстыру"], "answer": 3}, {"id": 146, "question": "Электрондық портфолио – бұл:", "options": ["емтихан кезінде өткізілетін бір реттік жазбаша тест", "оқытушының жеке жұмыс құжаттарының жиынтығы", "платформадағы бейнедәрістердің толық каталогы", "платформаның техникалық баптауларының тізімі", "студенттің курс бойы жинаған жұмыстары мен ілгерілеуін көрсететін жүйе"], "answer": 4}, {"id": 147, "question": "Жұмысты курста тіркелген студент орындайтынына көз жеткізу үшін қолданылатын құралдар:", "options": ["геймификация мен викториналар", "прокторинг пен екі факторлы аутентификация", "форумдар мен пікірталастар", "электрондық портфолио мен жобалар", "бұлттық сақтау мен PDF материалдар"], "answer": 1}, {"id": 148, "question": "Студенттің жауаптарына байланысты сұрақтардың күрделілігі өзгеретін тестілеу:", "options": ["прокторингтік тестілеу", "жобалық тестілеу", "адаптивті тестілеу", "синхронды тестілеу", "автоматтандырылған ауызша тестілеу"], "answer": 2}, {"id": 149, "question": "Дәріске сәйкес қашықтықтан оқытудың артықшылығына жатпайтыны:", "options": ["сабақ уақыты мен орнын студенттің өзі таңдауы", "жалдау ақысы мен коммуналдық шығындардың болмауы", "жұмыс пен оқуды біріктіру мүмкіндігі", "тьютор мен студенттің ең көп тікелей өзара әрекеттесуі", "жолға кететін шығындардың азаюы"], "answer": 3}, {"id": 150, "question": "Дәріске сәйкес қашықтықтан оқытудың кемшілігі:", "options": ["өзін-өзі ұйымдастырудың жоғары деңгейін талап етуі", "оқу материалдарын сатып алу шығындарының артуы", "сабақ орнын таңдау мүмкіндігінің шектелуі", "бір тьютордың бір уақытта көп адамға сабақ бере алмауы", "жолға кететін күнделікті шығындардың өсуі"], "answer": 0}, {"id": 151, "question": "«Мультимедиа» терминінің шығу тегі:", "options": ["multum – көп және motio – қозғалыс", "multum – көп және media – ақпарат жеткізу құралдары", "multi – ауқымды және medium – өлшем", "multum – бірнеше және memoria – жады", "multi – әртүрлі және modus – әдіс"], "answer": 1}, {"id": 152, "question": "Мультимедиалық технологияның негізгі ерекшелігі қандай?", "options": ["ақпаратты тек мәтін түрінде ұсыну", "ақпаратты тек дыбыс арқылы жеткізу", "ақпаратты тек графикалық түрде сақтау", "мәтін, графика, дыбыс, бейне және анимацияны бір ортада біріктіру", "ақпаратты тек сандық кестелер арқылы ұсыну"], "answer": 3}, {"id": 153, "question": "Интерактивтілік дегеніміз:", "options": ["пайдаланушының әрекеттеріне жүйенің жауап беруі және пайдаланушының мазмұнды басқару мүмкіндігі", "әртүрлі ақпарат түрлерін біртұтас цифрлық форматта сақтау тәсілі", "мазмұнды басынан аяғына дейін дәйекті түрде көрсету тәсілі", "бейнені кадр бойынша қарауға мүмкіндік беретін функция", "медиафайлдарды желі арқылы басқа құрылғыларға тарату тәсілі"], "answer": 0}, {"id": 154, "question": "1945 жылы ақпаратты сақтау және іздеуге арналған Memex жүйесінің тұжырымдамасын ұсынған америкалық ғалым:", "options": ["Сергей Новосельцев", "Билл Гейтс", "Вэнивар Буш", "Тим Бернерс-Ли", "Алан Тьюринг"], "answer": 2}, {"id": 155, "question": "Бейнемонтаж үшін кеңінен қолданылатын бағдарламалар:", "options": ["Audacity мен Adobe Photoshop, Adobe Premiere Pro", "Microsoft PowerPoint пен Excel", "Zoom, Adobe Premiere Pro мен Microsoft Teams", "Blender мен Movavi Video Editor, Moodle", "Movavi Video Editor мен Adobe Premiere Pro"], "answer": 4}, {"id": 156, "question": "Сызықтық мультимедиаға жататын мысал:", "options": ["интерактивті электрондық оқу модулі", "виртуалды шындық ортасы", "квест типті ойын", "алдын ала жазылып, өңделген подкаст", "үш өлшемді тренажер"], "answer": 3}, {"id": 157, "question": "Сызықтық мультимедианың негізгі ерекшелігі қандай?", "options": ["пайдаланушы мазмұнды өз қалауынша өзгерте алады", "ақпарат алдын ала белгіленген ретпен ұсынылады", "ақпарат тек компьютерде ғана көрсетіледі", "мазмұн міндетті түрде интерактивті элементтерден тұрады", "дыбыс автоматты түрде жасалады"], "answer": 1}, {"id": 158, "question": "Video Capture технологиясының негізгі қызметі қандай?", "options": ["бейнесигналды қабылдау және цифрлық форматта жазу", "суреттердің бірізділігін көрсету арқылы қозғалыс әсерін жасау", "цифрлық музыкалық аспаптарды компьютерге қосу", "телесигналдарды компьютер мониторында көрсету", "үш өлшемді графикалық кескіндерді құру"], "answer": 0}, {"id": 159, "question": "MIDI дегеніміз не?", "options": ["музыкалық файлдарды жоғалтумен сығатын формат", "дыбыс жазбаларын араластыруға арналған бағдарлама", "электрондық музыкалық аспаптар мен компьютерлер арасында музыкалық басқару деректерін алмасу стандарты", "дыбыстық арнайы әсерлерді сақтайтын үш өлшемді орта", "музыкалық тректерді мастерингтеу әдісі"], "answer": 2}, {"id": 160, "question": "Үш өлшемді (3D) графика дегеніміз не?", "options": ["тек ұзындығы мен еніне ие кескіндер арқылы жасалатын графика", "суреттердің бірізділігін көрсету арқылы қозғалыс жасайтын графика", "тек векторлық кескіндерден құралатын графика", "монитордағы бейнені 20 есеге дейін үлкейтетін режим", "ұзындығы мен енімен қатар тереңдігі бар кескіндер арқылы жасалған графика"], "answer": 4}, {"id": 161, "question": "Мультимедиа бағдарламаларының «мультимедианы өңдеу» функциясына жататыны:", "options": ["медиафайлдарды ұйымдастыру және каталогтау", "медиаконтентті әртүрлі платформаларда тарату", "кескіндерді, аудио мен бейнені нөлден бастап жасау", "қолданыстағы медиафайлдарды кесу, сүзу және қабаттарды қолдану", "әртүрлі форматтағы медиафайлдарды ойнату"], "answer": 3}, {"id": 162, "question": "Аудионы жасау және өңдеу бағдарламаларына тән емес функция:", "options": ["тректерді араластыру және мастеринг жасау", "фотосуреттерді ретушьдеу", "көп жолақты жобалармен жұмыс істеу", "әртүрлі аудио форматтарға экспорттау", "арнайы әсерлер мен сүзгілерді қолдану"], "answer": 1}, {"id": 163, "question": "Анимация жасау бағдарламаларының негізгі функциясы қандай?", "options": ["қозғалмалы графикалық объектілер мен анимациялық көріністерді жасау", "аудиотректерді мастерингтеу", "фотосуреттерді ретушьдеу", "статикалық кескіндердің түсін түзету", "кіріктірілген шаблондармен слайдтар жасау"], "answer": 0}, {"id": 164, "question": "Бейнемонтаж дегеніміз:", "options": ["бейнені тек басқа форматқа түрлендіру", "камерамен кадрларды түсіру үдерісі", "бейнені интернетке жүктеу тәсілі", "дыбысты ғана тазарту және жақсарту үдерісі", "кадрларды біріктіру, кесу, арнайы әсерлер қосу және дыбысты синхрондау арқылы контент жасау үдерісі"], "answer": 4}, {"id": 165, "question": "Бейнемонтаждағы түсті түзетудің (color correction) қызметі:", "options": ["кадрлар арасындағы табиғи ауысуды қамтамасыз ету", "бейнені баяулату немесе жылдамдату", "бейненің түсін, жарықтығын және контрастын реттеу", "бейнеге мәтін және субтитр енгізу", "фондық шуды жою"], "answer": 2}, {"id": 166, "question": "Аудиомонтаждағы аудио деңгейін теңестіру дегеніміз не?", "options": ["әртүрлі аудиотректердің дыбыс қаттылығын реттеу және өзара теңестіру", "фондық шуды жойып, дыбысты тазарту", "бейнеге эмоциялық реңк беру үшін музыка таңдау", "диалогтарды айқын ету үшін дубляж жасау", "дыбыс файлын басқа форматқа сығу"], "answer": 0}, {"id": 167, "question": "Жоғалтусыз сығылатын аудио пішім:", "options": ["MP3", "FLAC", "AAC", "OGG", "WAV"], "answer": 1}, {"id": 168, "question": "Векторлық графикаға арналған масштабталатын кескін пішімі:", "options": ["JPEG", "PNG", "SVG", "TIFF", "GIF"], "answer": 2}, {"id": 169, "question": "Жоғалтумен қысылатын кең таралған кескін пішімі:", "options": ["PNG", "SVG", "TIFF", "JPEG", "BMP"], "answer": 3}, {"id": 170, "question": "Мультимедиалық бағдарламалардың білім беру саласында қолданылуына мысал:", "options": ["тартымды маркетингтік кампаниялар жасау", "блокбастер фильмдерді жасау және монтаждау", "отбасылық бейнелерді жинақтап, арнайы әсерлер қосу", "іскерлік презентацияларды тек қағазға басып шығару", "күрделі пәндерді оқытуға арналған бейне, тест және симуляциясы бар интерактивті модульдер"], "answer": 4}, {"id": 171, "question": "Білім беру тарихында цифрлық кезеңге дейінгі технологияларға не жатады?", "options": ["Қалам мен бор", "Бұлтты қойма", "Оқу теледидары", "Интерактивті тақта", "Виртуалды шындық"], "answer": 0}, {"id": 172, "question": "Мектептерде үстел компьютерлері қолданыла бастаған кезең қай жылдар?", "options": ["2005–2010 жылдар", "1970–1980 жылдар", "1990–1995 жылдар", "1950–1960 жылдар", "2015–2020 жылдар"], "answer": 1}, {"id": 173, "question": "Білім беру технологияларының үшінші «ғасырын» не сипаттайды?", "options": ["Интернет және цифрлық желілер", "Баспа кітаптардың енгізілуі", "Радио мен киноның шығуы", "Үстел ойындарының дамуы", "Кассеталық плеерлерді қолдану"], "answer": 0}, {"id": 174, "question": "Қазақстанда құжаттардың шынайылығын қорғаумен байланысты тренд қайсысы?", "options": ["Желілік викториналар", "Онлайн олимпиадалар", "NFT дипломдарын беру", "Виртуалды экскурсиялар", "Электрондық күнделіктер"], "answer": 2}, {"id": 175, "question": "Білім беруде VR және AR технологиялары қандай мақсатта қолданылады?", "options": ["Кесте құрастыру", "Иммерсивті орта құру", "Орфографияны тексеру", "Қатысуды есепке алу", "Есептерді сақтау"], "answer": 1}, {"id": 176, "question": "Оқытуда геймификация қандай қызмет атқарады?", "options": ["Оқу жоспарын алмастырады", "Оқу жүктемесін азайтады", "Қорытынды бақылауды жояды", "Мотивацияны арттырады", "Сервер жұмысын жеңілдетеді"], "answer": 3}, {"id": 177, "question": "Оқытуды басқару жүйесіне (LMS) жататын платформа қайсысы?", "options": ["Moodle", "Zoom", "Prezi", "Canva", "Mentimeter"], "answer": 0}, {"id": 178, "question": "Білім беруде бейімделетін оқыту жүйелері не үшін қолданылады?", "options": ["Әдістемелік басып шығаруға", "Бейнеқоңырау өткізуге", "Дерекқор құруға", "Бейнеролик монтаждауға", "Оқушы деңгейіне бейімдеуге"], "answer": 4}, {"id": 179, "question": "Оқу материалдарын сақтауға арналған бұлттық қызметтер қайсысы?", "options": ["Google Drive және OneDrive", "Scratch және Python", "Photoshop және Illustrator", "VLC және Audacity", "Paint және Notepad"], "answer": 0}, {"id": 180, "question": "Білім беруге арналған мобильді қосымшаның мысалы қайсысы?", "options": ["Moodle", "Photomath", "SharePoint", "Kubernetes", "BigQuery"], "answer": 1}, {"id": 181, "question": "Гибридті оқыту үлгісінің басты ерекшелігі неде?", "options": ["Кері байланыссыз оқыту", "Тек өз бетінше оқу", "Сынып сабақтарынан бас тарту", "Офлайн мен онлайнды біріктіру", "Тек баспа кітаппен оқу"], "answer": 3}, {"id": 182, "question": "Онлайн білім берудегі «MOOC» аббревиатурасы нені білдіреді?", "options": ["Күндізгі оқу әдістемесі", "Мобильді онлайн-сынып", "Модульдік бағалау курсы", "Үлгерім мониторингі", "Жаппай ашық онлайн курс"], "answer": 4}, {"id": 183, "question": "Қашықтықтан оқытудың негізгі артықшылықтарының бірі қайсысы?", "options": ["Бір орынға қатаң байлану", "Жалға алу шығындары", "Өзін-өзі бақылаудың болмауы", "Аудиторияға міндетті келу", "Икемді кесте және қолжетімділік"], "answer": 4}, {"id": 184, "question": "Қашықтықтан оқыту барысында жиі аталатын кемшілік қайсысы?", "options": ["Электрондық тесттер жоқ", "Тірі қарым-қатынастың азаюы", "Мәтіндік форматтардың аздығы", "Бейнебайланысқа тыйым салу", "Файлдарды жүктеу мүмкіндігі жоқ"], "answer": 1}, {"id": 185, "question": "Педагогтің негізгі сандық құзыреттеріне не жатады?", "options": ["Жүйелік блокты құрастыру", "Құрылғы драйверін жазу", "Дата-орталықты басқару", "LMS-те жұмыс және медиа құру", "Роутерді баптау дағдысы"], "answer": 3}, {"id": 186, "question": "Оқушының сандық құзыреттілігіне кіретін дағды қайсысы?", "options": ["Операциялық жүйе орнату", "Корпоративтік VPN баптау", "Ақпаратты сыни бағалау", "Проекторға қызмет көрсету", "Желілік сервер жобалау"], "answer": 2}, {"id": 187, "question": "Цифрландыру мәселесі ретінде «сандық теңсіздік» нені білдіреді?", "options": ["Сабақтағы мультимедиа көптігі", "Басып шығару жылдамдығы", "Бағдарламалардың жиі жаңаруы", "Интернет пен техникаға қолжетімділік", "Файл пішімдерінің сәйкессіздігі"], "answer": 3}, {"id": 188, "question": "Оқушыларда ақпараттың шамадан тыс жүктелуі неге әкелуі мүмкін?", "options": ["Оқу жылдамдығының артуына", "Есте сақтаудың жақсаруына", "Зейін шоғырлануының төмендеуіне", "Сабақ уақытының үнемделуіне", "Гаджеттерден бас тартуға"], "answer": 2}, {"id": 189, "question": "Үлкен деректер (Big Data) білім беруде қандай міндетті шешуге көмектеседі?", "options": ["Слайдтарды безендіруге", "Конспектіні сканерлеуге", "Үлгерімді болжауға", "Мәтінді дыбыстауға", "Сертификат басып шығаруға"], "answer": 2}, {"id": 190, "question": "Білім берудегі цифрлық технологияларды дамыту болжамына қандай бағыт жатады?", "options": ["Цифрлық платформаны қысқарту", "Мобильді құрылғыға тыйым", "Онлайн курстардан бас тарту", "Қағаз мұрағатқа оралу", "ЖИ мен VR/AR рөлінің артуы"], "answer": 4}, {"id": 191, "question": "Бұлтты технологиялардың басты міндеті неде?", "options": ["Жергілікті серверлерді көбейту", "Интернет трафигін шектеу", "Қағаз мұрағатты кеңейту", "Деректерді флешкада сақтау", "Ақпаратты қашықтан өңд"], "answer": 4}, {"id": 192, "question": "«Бұлтты есептеулер» идеясын 1960 жылы алғаш ұсынған ғалым кім?", "options": ["Джозеф Ликлайдер", "Николас Негропонте", "Билл Гейтс", "Стив Джобс", "Пол Гилстер"], "answer": 0}, {"id": 193, "question": "SaaS қағидаты бойынша бағдарлама ұсынған алғашқы компания қайсысы?", "options": ["Google", "Amazon", "Apple", "Microsoft", "Salesforce.com"], "answer": 4}, {"id": 194, "question": "Amazon компаниясы EC2 веб-сервисін қай жылы іске қосты?", "options": ["2014 жылы", "1999 жылы", "2002 жылы", "2010 жылы", "2006 жылы"], "answer": 4}, {"id": 195, "question": "Қазақстанда электрондық үкіметті енгізу қай жылы басталды?", "options": ["2014 жылы", "2000 жылы", "2018 жылы", "2010 жылы", "2004 жылы"], "answer": 4}, {"id": 196, "question": "IaaS бұлттық үлгісі пайдаланушыға не ұсынады?", "options": ["Ойын қосымшалары", "Электрондық пошта", "Әлеуметтік желі парақшасы", "Серверлік инфрақұрылым", "Дайын мәтіндік редактор"], "answer": 3}, {"id": 197, "question": "PaaS бұлттық үлгісінің негізгі мақсатты аудиториясы кімдер?", "options": ["Қолданба әзірлеушілер", "Қарапайым тұтынушылар", "Кітапхана қызметкерлері", "Мектеп оқушылары", "Есепшілер мен заңгерлер"], "answer": 0}, {"id": 198, "question": "Төмендегі қызметтердің қайсысы SaaS (қызмет ретіндегі бағдарламалық жасақтама) бұлттық есептеу моделіне жатады?", "options": ["Ұйымның ішіндегі локальды сервер", "Желілік шлюздер", "Операциялық жүйе", "Электрондық пошта", "Виртуалды машина"], "answer": 3}, {"id": 199, "question": "«XaaS» аббревиатурасы ағылшын тілінен қалай аударылады?", "options": ["Қауіпсіздік қызмет ретінде", "Барлығы қызмет ретінде", "Бағдарлама қызмет ретінде", "Деректер қызмет ретінде", "Желі қызмет ретінде"], "answer": 1}, {"id": 200, "question": "Бұлтта деректердің автоматты резервтік көшірмесі қалай аталады?", "options": ["MaaS", "IaaS", "BaaS", "SaaS", "PaaS"], "answer": 2}, {"id": 201, "question": "Жетекші бұлттық провайдерлер қатарына қайсысы кіреді?", "options": ["CorelDRAW", "Adobe Creative Cloud", "Microsoft Azure", "VLC Media Player", "Mozilla Firefox"], "answer": 2}, {"id": 202, "question": "Google Cloud Platform (GCP) негізінен қандай бағытқа бейімделген?", "options": ["Деректер талдау мен ЖИ", "Бейнемонтаж жасауға", "Графикалық дизайнға", "Антивирус жаңартуға", "Офистік құжат басуға"], "answer": 0}, {"id": 203, "question": "Бұлтты технологиялардың негізгі артықшылықтарының бірі қайсысы?", "options": ["Тек бір компьютерде жұмыс", "Икемділік және масштабтау", "Штаттағы әкімшілер санын өсіру", "Жергілікті жабдық сатып алу", "Интернетсіз дерек алмасу"], "answer": 1}, {"id": 204, "question": "Бұлтты есептеулерді қолданудағы басты тәуекелдердің бірі неде?", "options": ["Компьютердің қызып кетуі", "Деректер құпиялылығы", "Принтердің істен шығуы", "Бағдарламаның ескіруі", "Қатты дискінің толып кетуі"], "answer": 1}, {"id": 205, "question": "Бұлтта контейнерлерді басқару үшін қандай құрал қолданылады?", "options": ["PowerPoint", "Photoshop", "Kubernetes", "Notepad", "Audacity"], "answer": 2}, {"id": 206, "question": "Бұлттық ортада қолжетімділікті басқару жүйесі қалай аталады?", "options": ["CDN", "IAM", "DNS", "FTP", "SQL"], "answer": 1}, {"id": 207, "question": "AWS экожүйесінде бұлтты деректер қоймасы қалай аталады?", "options": ["AWS Lambda", "AWS VPC", "Amazon S3", "AWS EKS", "AWS CloudWatch"], "answer": 2}, {"id": 208, "question": "Бұлттық қызметтерді бақылау және логинг жүргізу құралы қайсысы?", "options": ["Docker", "OneDrive", "PostgreSQL", "Azure Monitor", "Terraform"], "answer": 3}, {"id": 209, "question": "Бұлтты инфрақұрылымды орналастыруды автоматтандыру құралы қайсысы?", "options": ["Terraform", "Kahoot", "Canva", "Google Docs", "Zoom"], "answer": 0}, {"id": 210, "question": "Бұлтты технологиялардың болашақтағы маңызды тренді қандай?", "options": ["Масштабтауды тоқтату", "Деректер орталығын жабу", "Жергілікті серверге көшу", "Серверсіз бұлттар дамуы", "Шифрлаудан бас тарту"], "answer": 3}, {"id": 211, "question": "Деректерді минимизациялау қағидаты нені білдіреді?", "options": ["Барлық деректерді болашақта талдау үшін шектеусіз жинау", "Деректерді тек шетелдік серверлерде сақтау", "Жеке ақпаратты тек нақты мақсатқа қажетті көлемде жинап, сақтау", "Деректерді серіктес компанияларға тегін беру", "Деректерді өңдеуден кейін ешқандай түрде сақтамау"], "answer": 2}, {"id": 212, "question": "Алгоритмдердің түсіндірілетін болуы пайдаланушыға не береді?", "options": ["Жүйенің жұмыс жылдамдығын арттыруды", "Бастапқы кодты еркін өзгерту құқығын", "Деректерді сақтауға қажетті жад көлемін азайтуды", "Бағдарламаны жасаушылардың атын жария етуді", "Қабылданған шешімдер туралы түсінікті түсіндірме алуды"], "answer": 4}, {"id": 213, "question": "Creative Commons лицензиялары қандай мүмкіндік береді?", "options": ["Шығарманы белгілі бір шарттарды сақтай отырып, еркін бөлісуге", "Авторлық құқықтан толық бас тартып, шығарманы өшіруге", "Шығарманы тек автордың өзіне пайдалануға", "Тек бағдарламалық жасақтамаға арналған құқық алуға", "Шығарманы тек мемлекеттік органдарға беруге"], "answer": 0}, {"id": 214, "question": "GNU General Public License (GPL) қандай талап қояды?", "options": ["Бағдарламаны тек коммерциялық емес мақсатта пайдалануды", "Өзгертілген нұсқаның бастапқы кодын құпия ұстауды", "Бағдарламаны ешкімнің өзгертпеуін және таратпауын", "Еркін пайдалану, өзгерту, тарату құқықтарының кейінгі пайдаланушыларда да сақталуын", "Бағдарламаны тек бір ұйымның ішінде таратуды"], "answer": 3}, {"id": 215, "question": "Сандық дәуірде авторлық құқықты сақтау неліктен бұрынғыдан да өзекті?", "options": ["Авторлардың саны күрт азайғандықтан", "Контентті көшіру және тарату оңай болғандықтан", "Барлық лицензиялар күшін жойғандықтан", "Интернет жылдамдығы төмендегендіктен", "Шығармашылық салалар жабылғандықтан"], "answer": 1}, {"id": 216, "question": "Алгоритмдердің ашықтығы не үшін маңызды?", "options": ["Бағдарламалардың құнын төмендету үшін", "Жүйелердің дизайнын әдемілендіру үшін", "Жасаушылардың атын жариялау үшін", "Қолданушылар санын арттыру үшін", "Шешімдердің қалай қабылданатынын түсініп, қателік пен біржақтылықты қадағалау үшін"], "answer": 4}, {"id": 217, "question": "Фейк жаңалықтардың таралуын болдырмау үшін пайдаланушы не істеуі керек?", "options": ["Ақпаратты таратпас бұрын сенімді дереккөздер арқылы тексеруі керек", "Ақпаратты бірінші болып жариялауы керек", "Көпшілік бөліскен хабарламаның бәріне сенуі керек", "Ақпарат көзін көрсетпей, мазмұнын қысқартып таратуы керек", "Хабарламаны тек жақын достарына жіберуі керек"], "answer": 0}, {"id": 218, "question": "Кибербуллингтің алдын алуда платформалардың міндеті қандай?", "options": ["Барлық пайдаланушылардың хат алмасуын жариялап отыру", "Контентті тек түнгі уақытта тексеру", "Қорлайтын контентті жедел анықтап, жою механизмдерін енгізу", "Шағымдарды бір жыл сақтап, қарастырмау", "Пайдаланушыларды ескертусіз бұғаттау"], "answer": 2}, {"id": 219, "question": "Төмендегілердің қайсысы желілік этикет талаптарына қайшы келеді?", "options": ["Басқа пайдаланушыларды құрметтеу", "Құпиялылықты сақтау", "Агрессивті әрекеттерден аулақ болу", "Арандатушылық немесе қорлайтын мәлімдемелер жасау", "Қарым-қатынаста сыпайылықты сақтау"], "answer": 3}, {"id": 220, "question": "Ұйымдар қызметкерлерінің этикалық нормаларды сақтауын қамтамасыз ету үшін не әзірлей алады?", "options": ["Лицензиялық төлемдер кестесін", "Мінез-құлық кодекстерін", "Желі жылдамдығын шектейтін ережелер жинағын", "Резервтік көшірмелер тізімін", "Жабдықтарды түгендеу актісін"], "answer": 1}, {"id": 221, "question": "Жеке деректерді өңдеуге байланысты қауіптерге қатысты қандай шара қажет?", "options": ["Қауіптерді тұрақты түрде бағалап, оларды азайту шараларын қабылдау", "Қауіптерді бір рет бағалап, кейін қайта қарамау", "Қауіптер туралы ақпаратты тек сыртқы аудиторға жіберу", "Деректерді өңдеуді мүлде тоқтату", "Қауіптер туралы пайдаланушыларға хабарламау"], "answer": 0}, {"id": 222, "question": "Авторлық құқықты бұзудың салдары қандай болуы мүмкін?", "options": ["Автор үшін мемлекеттік сыйақы тағайындалуы", "Шығарманың автоматты түрде қоғамдық меншікке өтуі", "Барлық лицензия түрлерінің жойылуы", "Бұзушыға авторлық құқықтың берілуі", "Заңдық жауапкершілік және авторлар үшін қаржылық шығындар"], "answer": 4}, {"id": 223, "question": "Лицензиясыз контентпен күресу үшін қандай техникалық шара қажет?", "options": ["Барлық контентті міндетті түрде баспаға беру", "Интернетті аптасына бір күн ғана ашу", "Лицензиясыз контентті автоматты түрде анықтау және болдырмау технологияларын енгізу", "Барлық пайдаланушылардан паспорт көшірмесін талап ету", "Контентті жүктеуді толық тоқтату"], "answer": 2}, {"id": 224, "question": "Құпиялылықтың бұзылуы пайдаланушылар үшін қандай салдарға әкелуі мүмкін?", "options": ["Қызмет бағасының автоматты түрде төмендеуіне", "Сенімнің жоғалуына және қаржылық шығындарға", "Аккаунт қауіпсіздігінің өздігінен күшеюіне", "Платформаға кіру жылдамдығының артуына", "Пайдаланушылар санының міндетті түрде өсуіне"], "answer": 1}, {"id": 225, "question": "Алгоритмдер мен жасанды интеллект шешім қабылдау үшін қай салаларда жиі қолданылады?", "options": ["Тек ойын индустриясы мен жарнама", "Тек ауыл шаруашылығы мен құрылыс", "Тек спорт және туризм", "Денсаулық сақтау, қаржы және сот жүйесі", "Тек сауда және көлік"], "answer": 3}, {"id": 226, "question": "Дұрыс лицензиялау авторларға не береді?", "options": ["Өз құқықтарын қорғауға және шығарманы пайдалануды бақылауға мүмкіндік", "Шығарманы басқалардың пайдалануына мүлде тыйым салуға мүмкіндік", "Шығарма құнын мемлекеттің белгілеуін", "Барлық міндеттерден босатылуды", "Шығарманың автоматты түрде жария етілуін"], "answer": 0}, {"id": 227, "question": "Басқа адамның жеке ақпаратын тарату тәртібі қандай?", "options": ["Ақпарат жалпыға қолжетімді болса, кез келген жағдайда таратуға болады", "Тек жақын достарға хабарлауға болады", "Иесінің атын өзгертіп таратуға болады", "Ақпаратты тек қысқартып таратуға болады", "Иесінің тікелей келісімінсіз таратуға болмайды"], "answer": 4}, {"id": 228, "question": "Кибербуллинг туралы білім беру бағдарламалары нені қамтуы тиіс?", "options": ["Тек бұзушыларға қолданылатын жазалар тізімін", "Әлеуметтік желіні жарнамалау тәсілдерін", "Кибербуллингтің белгілерін, алдын алу жолдарын және зардап шеккендерге қолдау шараларын", "Желілік жабдықты баптау нұсқаулығын", "Бағдарламалау тілдерінің тізімін"], "answer": 2}, {"id": 229, "question": "Платформалар ақпараттың шынайылығын тексеру үшін кіммен ынтымақтасуы тиіс?", "options": ["Тек жарнама берушілермен", "Тәуелсіз ұйымдармен", "Тек өз қызметкерлерімен", "Тек контент авторларымен", "Тек құқық қорғау органдарымен"], "answer": 1}, {"id": 230, "question": "Авторлық құқық пен контентті лицензиялау сандық дәуірде қандай рөл атқарады?", "options": ["Контентті таратуды толық тоқтатады", "Тек бағдарламалық өнімдердің бағасын белгілейді", "Жеке деректерді жинауды реттейді", "Зияткерлік меншікті пайдалануды реттеп, шығармашылық еңбекті ынталандырады", "Желі трафигін басқарады"], "answer": 3}, {"id": 231, "question": "Нейрожелі дегеніміз не?", "options": ["Деректерді тек қағаз түрінде сақтайтын мәліметтер қоймасы", "Компьютердің жедел жадын кеңейтетін аппараттық құрал", "Интернет трафигін басқаруға арналған желілік протокол", "Биологиялық мидың жұмыс принциптеріне негізделген есептеу моделі", "Мәтінді бір тілден екінші тілге аударатын сөздік бағдарлама"], "answer": 3}, {"id": 232, "question": "Жасанды нейрон кіріс деректерімен қандай әрекет жасайды?", "options": ["Салмақ коэффициенттері мен активация функциясы арқылы өңдеп, нәтижені келесі қабатқа жібереді", "Нәтижені тікелей экранға шығарып, келесі қабатқа ештеңе жібермейді", "Кіріс деректерін жойып, оның орнына кездейсоқ мәндер жасайды", "Желінің барлық қабаттарын бір қабатқа біріктіріп қояды", "Деректерді резервтік көшірме ретінде сыртқы серверге жібереді"], "answer": 0}, {"id": 233, "question": "Мұғалімнің бақылауымен оқытуда «оқыту жұбы» деген не?", "options": ["Екі нейрон арасындағы синапстық байланыс", "Бірге жұмыс істейтін екі түрлі нейрожелі", "Оқушы мен мұғалімнің бірлескен жұмыс тобы", "Екі түрлі активация функциясының тіркесімі", "Кіріс векторы мен оған сәйкес талап етілетін мақсатты шығыс векторы"], "answer": 4}, {"id": 234, "question": "Мұғалімнің бақылауынсыз оқыту әдісінің ерекшелігі қандай?", "options": ["Әр кіріс векторына міндетті түрде эталондық жауап беріледі", "Мақсатты вектор қажет емес, оқыту жиынтығы тек кіріс векторларынан тұрады", "Желінің салмақтары оқыту барысында мүлде өзгермейді", "Оқыту процесін міндетті түрде адам-оператор басқарып отырады", "Оқыту тек екілік кіріс ақпаратымен ғана жүргізіледі"], "answer": 1}, {"id": 235, "question": "Мұғалімнің бақылауынсыз оқыту әдісі қандай мүмкіндік береді?", "options": ["Желінің қателігін эталондық жауаппен салыстырып есептеуге", "Барлық салмақтарды бастапқы мәнде тұрақты ұстауға", "Ұқсас кіріс векторларын белгілі бір кластарға топтастыруға", "Нейрондар санын автоматты түрде нөлге дейін азайтуға", "Оқыту жиынтығынсыз жұмыс істеуге"], "answer": 2}, {"id": 236, "question": "Тұрақты байланыстары бар нейрондық желілердің сипаты қандай?", "options": ["Салмақ коэффициенттері бірден таңдалып, есептің шарттарына сәйкес белгіленеді", "Салмақтар оқыту процесінде үздіксіз өзгеріп отырады", "Нейрондар арасында ешқандай байланыс болмайды", "Байланыстар тек кіріс қабатында ғана орналасады", "Салмақтар әр секунд сайын кездейсоқ түрде жаңарады"], "answer": 0}, {"id": 237, "question": "Аналогтық нейрондық желілерде кіріс ақпарат қалай беріледі?", "options": ["Тек нөлдер мен бірліктер түрінде", "Тек мәтіндік таңбалар тізбегі түрінде", "Тек дыбыстық сигнал түрінде", "Нақты сандар түрінде", "Тек суреттің пиксельдік координаттары түрінде"], "answer": 3}, {"id": 238, "question": "Конволюциялық нейрожелілер (CNN) негізінен не үшін қолданылады?", "options": ["Тек қарапайым арифметикалық есептеулер үшін", "Суреттер мен бейнелерді өңдеп, кеңістіктік ерекшеліктерді анықтау үшін", "Деректер қорының резервтік көшірмесін жасау үшін", "Электрондық пошта хабарламаларын жіберу үшін", "Желі қауіпсіздігіне арналған пароль жасау үшін"], "answer": 1}, {"id": 239, "question": "Рекурренттік нейрожелілер (RNN, LSTM, GRU) қандай деректермен жұмыс істеуге арналған?", "options": ["Тек жеке суреттермен", "Тек бір реттік сандық кестелермен", "Тек екілік кодпен берілген файлдармен", "Тек дыбыстық емес сигналдармен", "Тізбекті деректермен, мысалы мәтінмен немесе уақыттық қатарлармен"], "answer": 4}, {"id": 240, "question": "Нейрожелілер. Генеративті қарсыласушы желілер (GAN) қандай құрылымнан тұрады?", "options": ["Бір жасырын қабаттан және бір шығыс нейронынан", "Екі бірдей классификатордан", "Екі бәсекелес желіден: генератор мен дискриминатордан", "Кіріс қабаты мен деректер қорынан", "Үш тәуелсіз кластерлеу модулінен"], "answer": 2}, {"id": 241, "question": "Кері тарату алгоритмінде не орындалады?", "options": ["Желінің барлық салмақтары нөлге теңестіріледі", "Болжанған және нақты мәндердің айырмашылығы негізінде нейрондар арасындағы салмақтар түзетіледі", "Кіріс деректері кері ретпен жазылып, қайта сақталады", "Нейрондар желіден біртіндеп жойылады", "Шығыс қабаты кіріс қабатымен ауыстырылады"], "answer": 1}, {"id": 242, "question": "Adam және RMSprop сияқты әдістер нейрожелілерді оқытуда қандай рөл атқарады?", "options": ["Деректерді шифрлап, қорғауды қамтамасыз етеді", "Желінің архитектурасын автоматты түрде өзгертеді", "Кіріс суреттерінің өлшемін азайтады", "Оқыту нәтижесін міндетті түрде 100 %-ға жеткізеді", "Градиенттік түсу әдісін жетілдіріп, оқыту жылдамдығы мен тұрақтылығын арттырады"], "answer": 4}, {"id": 243, "question": "Қытайдағы Squirrel AI жүйесі қандай артықшылықты көрсетеді?", "options": ["Әр оқушының қажеттілігіне сәйкес оқу жоспарын бейімдейді", "Барлық оқушыларға бірдей оқу жоспарын береді", "Мұғалімдерді толық алмастырып, мектептерді жабады", "Тек ауызша емтихандарды ғана өткізеді", "Тек оқулықтарды цифрлық форматқа аударады"], "answer": 0}, {"id": 244, "question": "Джорджия университетінде қолданылған Jill Watson чат-боты не істеді?", "options": ["Студенттердің дипломдық жұмыстарын жазып берді", "Емтихан сұрақтарын студенттерге алдын ала жіберді", "Онлайн-курстардағы студенттердің сұрақтарына жауап беріп, мұғалімдерге түсетін жүктемені азайтты", "Университеттің қаржылық есептерін жүргізді", "Студенттердің жатақханаға орналасуын реттеді"], "answer": 2}, {"id": 245, "question": "Google Live Transcribe қолданбасы кімдерге көмектеседі?", "options": ["Көру қабілеті нашар адамдарға суреттерді сипаттау арқылы", "Қозғалысы шектеулі адамдарға құрылғыны басқару арқылы", "Бағдарламалауды үйренушілерге код жазу арқылы", "Есту қабілеті нашар адамдарға сөздің жазбаша транскрипциясын нақты уақытта беру арқылы", "Шетел тілін үйренушілерге грамматикалық жаттығулар беру арқылы"], "answer": 3}, {"id": 246, "question": "Алгоритмдік бейтараптық мәселесі неден туындайды?", "options": ["Компьютердің жедел жадының жеткіліксіздігінен", "Желі жылдамдығының төмендігінен", "Оқыту деректерінде қателіктер немесе біржақтылық болса, нейрожелі оларды қайталап, күшейтуінен", "Мұғалімдердің жасанды интеллектіні мүлде қолданбауынан", "Бағдарламалық жасақтама лицензиясының мерзімі аяқталуынан"], "answer": 2}, {"id": 247, "question": "Автоматтандырылған жүйелерге толық сенім артудың қандай қаупі бар?", "options": ["Студенттердің өз бетінше талдау жасап, сыни ойлау қабілетін дамытуына кедергі келтіруі мүмкін", "Студенттердің ақпаратты тым жылдам игеруіне себеп болады", "Оқу материалдарының көлемі міндетті түрде азаяды", "Емтихан нәтижелері автоматты түрде жақсарады", "Мұғалімдердің жалақысы міндетті түрде артады"], "answer": 0}, {"id": 248, "question": "Білім беруде жасанды интеллектіні қолданудың құқықтық мәселелерінің бірі қайсы?", "options": ["Барлық оқу материалдары міндетті түрде тегін таратылады", "Нейрожелілер қолжетімділікті заң бойынша толық жояды", "Мұғалімдердің еңбек шарттары автоматты түрде бұзылады", "Нейрожелілер жасаған оқу материалдарының меншік құқығы мәселесі шешілмеген", "Барлық оқушылар үшін жеке деректер міндетті түрде жария етіледі"], "answer": 3}, {"id": 249, "question": "Алгоритмдердің ашықтығын арттыру және аудит жүргізу не береді?", "options": ["Нейрожелілердің жұмысын мүлде тоқтатуға мүмкіндік береді", "Деректерді сақтауға қажетті шығындарды нөлге дейін азайтады", "Оқушылардың барлық деректерін жариялауға мүмкіндік береді", "Нейрожелілік жүйелерді мұғалімсіз пайдалануға рұқсат береді", "Нейрожелілердің жұмысындағы қателіктерді ерте кезеңде анықтап, жоюға мүмкіндік береді"], "answer": 4}, {"id": 250, "question": "Гибридті білім беру модельдерінің негізгі артықшылығы қандай?", "options": ["Мұғалім мен студент арасындағы қарым-қатынасты толық жояды", "Нейрожелілерді дәстүрлі әдістермен біріктіріп, тікелей қарым-қатынасты сақтай отырып, автоматтандыру мен сыни ойлауды теңгереді", "Оқу процесін тек цифрлық платформаға ауыстырады", "Оқу процесінен компьютерлік құралдарды толық шығарып тастайды", "Бағалауды тек автоматты жүйеге қалдырады"], "answer": 1}, {"id": 251, "question": "Интерактивті оқыту дегеніміз не?", "options": ["Мұғалімнің монологына негізделген оқыту әдісі", "Тек компьютермен дербес жұмыс істеу әдісі", "Білім алушылардың диалогтық қарым-қатынасына негізделген таным әдісі", "Оқу материалын жаттап алу әдісі", "Білімді тек жазбаша тексеру әдісі"], "answer": 2}, {"id": 252, "question": "В.С. Дьяченко бойынша интерактивті оқыту қандай қағидатқа негізделген?", "options": ["«Мұғалім біледі, оқушы тыңдайды»", "«Әркім өз бетінше және оқшау оқиды»", "«Тек үздіктер ғана үйретеді»", "«Қателіктер үшін жазалау қажет»", "«Барлығы бірін-бірі үйретеді және әркім бәрін үйретеді»"], "answer": 4}, {"id": 253, "question": "Ағылшын тіліндегі «interact» сөзіндегі «inter» және «act» бөліктері қалай аударылады?", "options": ["«Inter» – өзара, «act» – әрекет ету", "«Inter» – жеке, «act» – тыңдау", "«Inter» – жоғары, «act» – бақылау", "«Inter» – ішкі, «act» – жазу", "«Inter» – соңғы, «act» – бағалау"], "answer": 0}, {"id": 254, "question": "Оқытудың қай моделінде білім алушы оқытудың «объектісі» рөлін атқарады (тыңдайды және қарайды)?", "options": ["Белсенді", "Интерактивті", "Проблемалық", "Пассивті", "Шығармашылық"], "answer": 3}, {"id": 255, "question": "Интерактивті оқыту моделінде білім алушы қандай рөлде болады?", "options": ["Тек әсер ету объектісі", "Өзара әрекеттесу субъектісі", "Бақылаушы-тыңдаушы", "Тек ақпаратты қабылдаушы", "Сыртқы бақылаушы"], "answer": 1}, {"id": 256, "question": "Интерактивті әдістердің принциптеріне қайсысы жатады?", "options": ["Қатысушылардың жеке басын сынау", "Тек бір жауаптың шындық болуы", "Мұғалімнің толық үстемдігі", "Жауаптарды міндетті түрде жаттау", "Барлық қатысушылардың теңдігі"], "answer": 4}, {"id": 257, "question": "Интерактивті оқыту әдістерінің міндеті қайсы?", "options": ["Оқушыларды топтық жұмыстан шектеу", "Әр қатысушыны білімді игерудің белсенді процесіне қосу", "Барлық оқушыға бірдей жеке көзқарасты тоқтату", "Мұғалімді оқу процесінен толық шығару", "Диалог құру дағдыларын жою"], "answer": 1}, {"id": 258, "question": "Интерактивті әдіс қолданылған сабақта мұғалімнің рөлі қандай?", "options": ["Негізгі ақпарат көзі болып, барлық уақытта сөйлейді", "Сабаққа араласпайды және оқушыларды бақыламайды", "Тек оқушылардың жауабын бағалайды", "Жұмыс үшін жағдай жасайды және оқушыларды олардың қызметіне бағыттайды", "Тек техникалық құралдарды басқарады"], "answer": 3}, {"id": 259, "question": "Қай интерактивті оқыту түрінде мұғалім өзінің практикалық тәжірибесімен бөліседі?", "options": ["Мастер-класс", "Вебинар", "Айналмалы үштік", "Шешім ағашы", "Дөңгелек үстел"], "answer": 0}, {"id": 260, "question": "Кейс-стади (case-study) әдісінің мәні неде?", "options": ["Дайын ережелерді жаттау", "Тек тест сұрақтарына жауап беру", "Нақты проблемалық жағдайды талдап, оңтайлы шешімді таңдау", "Дәрісті тыныш тыңдау", "Жеке тапсырманы көмексіз жаттау"], "answer": 2}, {"id": 261, "question": "«Шешім ағашы» әдісінде топтар нені жасайды?", "options": ["Ватманмен ауысып, шартты қарсыластардың идеяларын толықтырады", "Бір-бірінің жұмысын жояды", "Тек жеке жауап жазады", "Тек мұғалімнің сұрағын тыңдайды", "Тапсырманы бір топ қана орындайды"], "answer": 0}, {"id": 262, "question": "«Айналмалы үштік» әдісінде қатысушылар қалай жұмыс істейді?", "options": ["Барлығы бір үлкен топқа біріктіріледі", "Әркім жеке отырып жұмыс істейді", "Топ құрамы сабақ бойы өзгермейді", "Үштікке бөлінеді, әр тапсырмадан кейін үштіктің құрамы өзгереді", "Мұғалім үштіктерге қатыспайды"], "answer": 3}, {"id": 263, "question": "Ақпараттық жүйе контекстінде интерактивтілік дегеніміз не?", "options": ["Жүйенің тек дерек сақтау қабілеті", "Жүйенің автоматты түрде өшуі", "Жүйенің пайдаланушының кез келген әрекетіне белсенді режимде жауап беру мүмкіндігі", "Жүйенің интернетсіз жұмыс істемеуі", "Пайдаланушы әрекетіне жауап бермеуі"], "answer": 2}, {"id": 264, "question": "Интерактивті кешеннің негізін не құрайды?", "options": ["Тек проектор мен экран", "Планшет пен принтер", "Дәстүрлі бор тақта мен компьютер", "Тек сенсорлық пернетақта", "Арнайы бағдарламалық жасақтамасы бар компьютер және интерактивті тақта"], "answer": 4}, {"id": 265, "question": "Интерактивті тақтадағы «drag and drop» технологиясы нені білдіреді?", "options": ["Файлдарды біржола жою", "Объектілерді сүйреп апару", "Экранды қосып-өшіру", "Мәтінді дыбыстап оқу", "Бейнені жылдамдату"], "answer": 1}, {"id": 266, "question": "Интерактивті тестілеу (дауыс беру) жүйесі неден тұрады?", "options": ["Тек қағаз бланктерден", "Тек жоғары жылдамдықты интернеттен", "Тек құжат шамынан", "Қашықтан басқару пульттерінің жиынтығынан және ақпаратты өңдеуге арналған бағдарламалық жасақтамадан", "Тек дыбыс зорайтқыштардан"], "answer": 3}, {"id": 267, "question": "Miro платформасының басты ерекшелігі қайсы?", "options": ["Шексіз онлайн тақта, онда бірнеше қолданушы бір мезгілде жұмыс істей алады", "Тек бір пайдаланушыға арналған тақта", "Тек 20 слайдтан тұратын жұмыс беті", "Тек интернетсіз жұмыс істейтін бағдарлама", "Өлшемі қатаң шектелген тақта"], "answer": 0}, {"id": 268, "question": "2019 жылға дейін Miro жобасы қалай аталған?", "options": ["Jamboard", "GetLocus", "sBoard", "Eldocka", "RealTimeBoard"], "answer": 4}, {"id": 269, "question": "Miro-дағы «Балық қаңқасы» үлгісінің басқаша аталуы қандай?", "options": ["Блок-схема", "Исикава диаграммасы немесе «балық сүйегі» әдісі", "Agile Board", "Күн тәртібінің үлгісі", "Канбан-тақта"], "answer": 1}, {"id": 270, "question": "Google Jamboard-та бір құжатта ең көбі қанша слайд жасауға болады?", "options": ["5 слайдқа дейін", "10 слайдқа дейін", "20 слайдқа дейін", "50 слайдқа дейін", "Шектеусіз"], "answer": 2}, {"id": 271, "question": "Оқушылардың білім жетістіктерін диагностикалаудың мақсаты қандай?", "options": ["Оқушыларды тек балмен салыстыру", "Тек қорытынды емтихан өткізу", "Проблемаларды анықтау және оларды жеңу жолдарын табу үшін оқу процесінің жай-күйі туралы ақпаратты жүйелі жинау және талдау", "Тек оқулықтарды жаңарту", "Мұғалімнің жұмысын ғана бағалау"], "answer": 2}, {"id": 272, "question": "Диагностиканың дәстүрлі тексеруден айырмашылығы қандай?", "options": ["Диагностика тек қорытынды баға қояды", "Тексеру нәтижелердің динамикасын болжайды", "Диагностика статистикалық деректерді қолданбайды", "Тексеру диагностикаға қарағанда терең мағынаға ие", "Диагностика нәтижелерге қол жеткізу жолдары мен тәсілдерін де қарастырады, ал тексеру нәтижені түсіндірмей көрсетеді"], "answer": 4}, {"id": 273, "question": "Тест дегеніміз не?", "options": ["Бір немесе басқа процесті бағалауға тырысатын қысқа стандартталған сынақ", "Ұзақ жазбаша шығарма", "Еркін сұхбат түріндегі әңгіме", "Оқушының портфолиосы", "Мұғалімнің жеке бақылау күнделігі"], "answer": 0}, {"id": 274, "question": "Бақылаудың функциясына байланысты қандай үш түрі бөлінеді?", "options": ["Жеке, топтық және фронтальды", "Ауызша, жазбаша және практикалық", "Ішкі, сыртқы және аралас", "Алдын ала, ағымдағы (аралық) және қорытынды", "Кіріс, шығыс және ақпараттық"], "answer": 3}, {"id": 275, "question": "Алдын ала бақылау не үшін қажет?", "options": ["Курс соңында оқу нәтижелерін бағалау үшін", "Танымдық іс-әрекеттің бастапқы деңгейі туралы ақпарат алу үшін", "Мұғалімнің жұмысын бағалау үшін", "Тек үй тапсырмасын тексеру үшін", "Оқу материалын жаңарту үшін"], "answer": 1}, {"id": 276, "question": "Ағымдағы бақылау қандай функцияны орындайды?", "options": ["Қабылдау емтихандарын өткізу функциясын", "Тек қорытынды бағалау функциясын", "Оқушыларды сыныптарға бөлу функциясын", "Тек ақпараттық-жарнамалық функцияны", "Кері байланыс функциясын"], "answer": 4}, {"id": 277, "question": "Қорытынды бақылау не үшін жүргізіледі?", "options": ["Оқушының бастапқы деңгейін анықтау үшін", "Осы курс бойынша оқу нәтижелерін бағалау үшін", "Күнделікті кері байланыс алу үшін", "Оқу материалының көлемін азайту үшін", "Тек сабаққа қатысуын есепке алу үшін"], "answer": 1}, {"id": 278, "question": "Жеке бақылау кезінде не орындалады?", "options": ["Бүкіл топқа ортақ тапсырма беріледі", "Топ 2-10 адамдық шағын топтарға бөлінеді", "Тапсырманы мұғалім орындап көрсетеді", "Әр білім алушы өзіне берілген жеке тапсырманы сыртқы көмексіз орындайды", "Оқушылар бір-біріне көмектесіп орындайды"], "answer": 3}, {"id": 279, "question": "Топтық бақылау кезінде топ қанша білім алушыдан тұратын шағын топтарға бөлінеді?", "options": ["2-ден 10 білім алушыға дейін", "1-ден 2-ге дейін", "10-нан 20-ға дейін", "20-дан 30-ға дейін", "Тек 15 білім алушыдан"], "answer": 0}, {"id": 280, "question": "Фронтальды бақылау кезінде тапсырмалар кімге беріледі?", "options": ["Тек үздік оқушыға", "Әр оқушыға жеке түрлі тапсырма", "Бүкіл топқа", "Тек шағын топқа", "Тек сыныптан тыс оқушыларға"], "answer": 2}, {"id": 281, "question": "Инструменталды жүйелердің артықшылығына қайсысы жатады?", "options": ["Кері байланысты жеделдету және білім алушылардың қиындықтарын тез анықтау", "Мұғалім жұмысының көлемін еселеу", "Оқу процесін тек қағаз түрінде жүргізу", "Білім алушылардың жетістіктерін бақылаудан алу", "Оқыту сапасын төмендету"], "answer": 0}, {"id": 282, "question": "Edpuzzle құралының мақсаты қандай?", "options": ["Дыбыстық файлдарды архивтеу", "Суреттерді өңдеу", "Сызбалар мен диаграммалар құру", "Видеоны бағалауға айналдыру: оның кез келген жеріне сұрақтар енгізу", "Онлайн кездесулерді жоспарлау"], "answer": 3}, {"id": 283, "question": "Flipgrid қандай платформа?", "options": ["Электрондық кестелер редакторы", "Дерекқорды басқару жүйесі", "Оқушылар бейне арқылы сұрақтарға жауап беретін бейне талқылау платформасы", "Графикалық редактор", "Презентация құру бағдарламасы"], "answer": 2}, {"id": 284, "question": "Gimkit платформасының ерекшелігі қандай?", "options": ["Тек бейне сабақтарды түсіру үшін қолданылады", "Тек қағаз тесттерді басып шығарады", "Тек шетел тілін оқытуға арналған", "Тек мұғалімдерге арналған кесте", "Kahoot-тың күшейтілген нұсқасы ретінде танымал, оқушылар ойында ақша тауып, оны ойын жаңартуларына жұмсайды"], "answer": 4}, {"id": 285, "question": "Formative құралының ерекшелігі қайсы?", "options": ["Тек ақылы, интеграциясыз жұмыс істейді", "Тегін онлайн бағалау құралы, Google Classroom-пен интеграцияланады", "Тек бейне жазуға арналған", "Тек сөз бұлттарын жасайды", "Тек офлайн режимде жұмыс істейді"], "answer": 1}, {"id": 286, "question": "InsertLearning қандай құрал?", "options": ["Видеоконференция платформасы", "Электрондық кесте бағдарламасы", "Мобильді ойын", "Кез келген веб-бетті интерактивті сабаққа айналдыратын Chrome кеңейтімі", "Антивирус қолданбасы"], "answer": 3}, {"id": 287, "question": "Padlet құралы не үшін қолданылады?", "options": ["Бөлісуге және бірлесіп жұмыс істеуге арналған онлайн хабарландыру тақтасын жасау үшін", "Файлдарды архивке сығу үшін", "Бейнені монтаждау үшін", "Компьютерді диагностикалау үшін", "Деректерді шифрлау үшін"], "answer": 0}, {"id": 288, "question": "Kahoot! платформасының басты ерекшелігі қандай?", "options": ["Тек компьютерде жұмыс істейді", "Нәтижелер тек оқу жылының соңында шығады", "Тек жазбаша тапсырмалар қабылдайды", "Мұғалімсіз жұмыс істемейді және ойын элементі жоқ", "Ойын форматындағы викториналар, кез келген құрылғыда жұмыс істейді және нәтижелер бірден шығады"], "answer": 4}, {"id": 289, "question": "Mentimeter қандай құрал және ол нені қамтамасыз етеді?", "options": ["Бейнеконференция құралы; тек дыбыстық байланыс береді", "Интерактивті презентация құралы; оқушылардан дауыс беру, сөз бұлттары арқылы пікір жинауға мүмкіндік береді", "Графикалық редактор; тек сурет салуға мүмкіндік береді", "Дерекқор; тек кестелермен жұмыс істейді", "Антивирус; тек файлдарды тексереді"], "answer": 1}, {"id": 290, "question": "Mentimeter-дегі анонимділік мүмкіндігі не үшін қажет?", "options": ["Оқушылардың жауаптарын мұғаліміне көрсетпеу үшін", "Нәтижелерді графиктер түрінде көрсетпеу үшін", "Оқушылар өз ойларын еркін білдіруі үшін жасырын жауап беруге мүмкіндік береді", "Тек сабаққа қатысушылар санын есептеу үшін", "Жауаптарды басқа құрылғыларға жібермеу үшін"], "answer": 2}, {"id": 291, "question": "Төмендегілердің қайсысы компьютердің аппараттық құрамдас бөлігіне жатады?", "options": ["Windows операциялық жүйесі", "жедел жад", "Microsoft Office пакеті", "браузер бағдарламасы", "Linux операциялық жүйесі"], "answer": 1}, {"id": 292, "question": "Төмендегілердің қайсысы цифрлық ортадағы уытты мінез-құлыққа жатады?", "options": ["дереккөзге сілтеме жасау", "жеке ақпаратты құпия сақтау", "сыпайы тонды сақтау", "троллинг", "авторлықты көрсету"], "answer": 3}, {"id": 293, "question": "Мұғалім Creative Commons лицензиясы бар суретті презентацияға енгізбекші. Қалай әрекет ету дұрыс?", "options": ["лицензия шарттарына сәйкес, автор атын көрсетіп пайдалану", "суретті өңдеп, өз атынан жариялау", "автор атын өшіріп тастау", "суретті басқаларға сатуға беру", "суретті ешқашан пайдаланбау"], "answer": 0}, {"id": 294, "question": "Мұғалімдерді цифрлық құралдармен жұмыс істеуге үйрету білім беруді цифрландырудың қай бағытына жатады?", "options": ["инфрақұрылымды дамыту", "электрондық оқытуды дамыту", "технологияларды енгізуді құқықтық қолдау", "дербес деректерді шифрлау", "педагогтердің біліктілігін арттыру"], "answer": 4}, {"id": 295, "question": "Zoom, Microsoft Teams, Google Meet платформаларын мұғалім қандай мақсатта пайдаланады?", "options": ["электрондық журнал жүргізу үшін", "презентация дизайнын жасау үшін", "бейне сабақтар өткізу үшін", "бейнемонтаж жасау үшін", "тестілерді ойын түрінде өткізу үшін"], "answer": 2}, {"id": 296, "question": "Қауіпсіздік саясатында тәуекелді бағалау не үшін жүргізіледі?", "options": ["қызметкерлердің еңбекақысын есептеу және бөлу үшін", "жаңа бағдарламалық құралдарды сатып алу үшін", "деректерді архивтік сақтауға көшіру үшін", "қауіптер мен осалдықтарды анықтап, азайту шараларын әзірлеу үшін", "пайдаланушылардың тіркелгілерін толық жою үшін"], "answer": 3}, {"id": 297, "question": "Шабуылдаушы құпия сөзді білсе де, екі факторлы аутентификация қосылған тіркелгіге кіре алмайды. Себебі неде?", "options": ["құпия сөз автоматты түрде шифрланады", "жүйе екінші факторсыз кіруге рұқсат бермейді", "тіркелгі автоматты түрде жойылады", "брандмауэр кез келген кіруді бұғаттайды", "антивирус шабуылдаушыны жүйеден шығарады"], "answer": 1}, {"id": 298, "question": "Мұғалім таныс емес жіберушіден тіркемесі бар хат алды. Қауіпсіздік тұрғысынан қандай әрекет дұрыс?", "options": ["тіркемені ашып, антивирусты кейін іске қосу", "хатты барлық әріптестерге бағыттау", "жіберушіге жауап беріп, жеке деректерді жазу", "тіркемені жүктеп алып, жеке қалтаға сақтау", "жіберушіні тексеріп, сенімсіз болса тіркемені ашпау"], "answer": 4}, {"id": 299, "question": "Виртуалды жеке желілер (VPN) шифрлауды не үшін қолданады?", "options": ["интернет-трафикті қорғау және анонимділікті қамтамасыз ету үшін", "дискіні вирустардан тазалау үшін", "сайттардың жүктелу жылдамдығын арттыру үшін", "электрондық хаттарды автоматты түрде жою үшін", "құпия сөздерді жүйелі түрде жаңарту үшін"], "answer": 0}, {"id": 300, "question": "Цифрлық із (онлайн-сатып алу, әлеуметтік желідегі жазбалар) қандай қауіп тудыруы мүмкін?", "options": ["интернет жылдамдығын тұрақты төмендетеді", "құрылғының жадын толтырып жібереді", "манипуляция мен алаяқтық үшін пайдаланылуы мүмкін", "құрылғыда вирусты өздігінен орнатады", "электр қуатын шамадан тыс тұтынады"], "answer": 2}];
+    const STORAGE_KEY = 'cgp_quizizz_state_v1';
+    const ROUND_SIZE = 30;
+    const QUESTION_TIME = 30; // seconds
+    const LETTERS = ['А', 'В', 'С', 'Д', 'Е'];
+
+    // Persistent deck state
+    let deck = [];
+    let cursor = 0;
+    let soundEnabled = true;
+    let timerEnabled = true;
+    let autoAdvance = true;
+
+    // Active round state
+    let roundQuestions = [];
+    let currentIdx = 0;
+    let score = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let correctCount = 0;
+    let roundResults = []; // { q, chosenIdx, isCorrect, timeLeft }
+    let isMistakeMode = false;
+    let answered = false;
+    let timerInterval = null;
+    let autoAdvanceTimeout = null;
+    let timeLeft = QUESTION_TIME;
+    let audioCtx = null;
+    let reviewFilter = 'all';
+
+    // Shuffle helper (Fisher-Yates)
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.deck) && parsed.deck.length === ALL_QUESTIONS.length) {
+            deck = parsed.deck;
+            cursor = Math.min(Math.max(0, parsed.cursor || 0), ALL_QUESTIONS.length);
+            if (typeof parsed.soundEnabled === 'boolean') soundEnabled = parsed.soundEnabled;
+            if (typeof parsed.timerEnabled === 'boolean') timerEnabled = parsed.timerEnabled;
+            if (typeof parsed.autoAdvance === 'boolean') autoAdvance = parsed.autoAdvance;
+            return;
+          }
+        }
+      } catch (e) {}
+      resetDeck();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          deck,
+          cursor,
+          soundEnabled,
+          timerEnabled,
+          autoAdvance
+        }));
+      } catch (e) {}
+    }
+
+    function resetDeck() {
+      deck = shuffle(ALL_QUESTIONS.map((_, idx) => idx));
+      cursor = 0;
+      saveState();
+    }
+
+    // Web Audio API sound effects
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', delay = 0, vol = 0.14) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.12, 'triangle', 0);
+      playTone(659.25, 0.12, 'triangle', 0.08);
+      playTone(783.99, 0.22, 'triangle', 0.16);
+    }
+
+    function playWrongSound() {
+      playTone(220, 0.18, 'sawtooth', 0, 0.1);
+      playTone(175, 0.25, 'sawtooth', 0.14, 0.1);
+    }
+
+    function playFinishSound() {
+      playTone(523.25, 0.15, 'triangle', 0);
+      playTone(659.25, 0.15, 'triangle', 0.1);
+      playTone(783.99, 0.15, 'triangle', 0.2);
+      playTone(1046.5, 0.35, 'triangle', 0.3);
+    }
+
+    // DOM refs
+    const screenStart = document.getElementById('screen-start');
+    const screenQuiz = document.getElementById('screen-quiz');
+    const screenResults = document.getElementById('screen-results');
+    const toggleTimer = document.getElementById('toggle-timer');
+    const toggleAuto = document.getElementById('toggle-auto');
+    const btnSound = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    const soundLabel = document.getElementById('sound-label');
+
+    function updateSoundUI() {
+      soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+      soundLabel.textContent = soundEnabled ? 'Звук вкл' : 'Звук выкл';
+    }
+
+    function showScreen(name) {
+      clearTimers();
+      screenStart.classList.add('hidden');
+      screenQuiz.classList.add('hidden');
+      screenResults.classList.add('hidden');
+      if (name === 'start') {
+        updateStartScreen();
+        screenStart.classList.remove('hidden');
+      } else if (name === 'quiz') {
+        screenQuiz.classList.remove('hidden');
+      } else if (name === 'results') {
+        screenResults.classList.remove('hidden');
+      }
+    }
+
+    function clearTimers() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      if (autoAdvanceTimeout) { clearTimeout(autoAdvanceTimeout); autoAdvanceTimeout = null; }
+    }
+
+    function updateStartScreen() {
+      const total = ALL_QUESTIONS.length;
+      const seen = cursor;
+      const remaining = total - seen;
+      const pct = Math.round((seen / total) * 100);
+      const roundsDone = Math.floor(seen / ROUND_SIZE);
+      const totalRounds = Math.ceil(total / ROUND_SIZE);
+
+      document.getElementById('start-progress-text').textContent = `${seen} / ${total} пройдено (${pct}%)`;
+      document.getElementById('start-progress-bar').style.width = `${pct}%`;
+      document.getElementById('stat-seen').textContent = seen;
+      document.getElementById('stat-remaining').textContent = remaining;
+      document.getElementById('stat-rounds').textContent = `${roundsDone} / ${totalRounds}`;
+
+      const btnStart = document.getElementById('btn-start-round');
+      if (remaining === 0) {
+        btnStart.textContent = '🎉 Все 300 пройдены! Начать новый цикл (30 вопросов)';
+      } else {
+        const nextBatch = Math.min(ROUND_SIZE, remaining);
+        btnStart.textContent = seen === 0
+          ? `🚀 Начать раунд (${nextBatch} вопросов)`
+          : `➡️ Продолжить: следующие ${nextBatch} вопросов`;
+      }
+
+      toggleTimer.checked = timerEnabled;
+      toggleAuto.checked = autoAdvance;
+      updateSoundUI();
+    }
+
+    function startNewRound() {
+      ensureAudio();
+      if (cursor >= ALL_QUESTIONS.length) {
+        resetDeck();
+      }
+      const nextCount = Math.min(ROUND_SIZE, ALL_QUESTIONS.length - cursor);
+      const indices = deck.slice(cursor, cursor + nextCount);
+      roundQuestions = indices.map(i => ALL_QUESTIONS[i]);
+      isMistakeMode = false;
+      initRoundState();
+    }
+
+    function startMistakesRound() {
+      const missed = roundResults.filter(r => !r.isCorrect).map(r => r.q);
+      if (!missed.length) return;
+      roundQuestions = shuffle(missed);
+      isMistakeMode = true;
+      initRoundState();
+    }
+
+    function initRoundState() {
+      currentIdx = 0;
+      score = 0;
+      streak = 0;
+      maxStreak = 0;
+      correctCount = 0;
+      roundResults = [];
+      showScreen('quiz');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      clearTimers();
+      answered = false;
+      const q = roundQuestions[currentIdx];
+
+      document.getElementById('hud-q-num').textContent = `${currentIdx + 1} / ${roundQuestions.length}`;
+      document.getElementById('hud-orig-id').textContent = `№ ${q.id}`;
+      document.getElementById('hud-correct').textContent = correctCount;
+      document.getElementById('hud-score').textContent = score;
+
+      const streakEl = document.getElementById('hud-streak');
+      if (streak >= 2) {
+        streakEl.textContent = `🔥 Серия: ${streak}`;
+        streakEl.classList.remove('hidden');
+      } else {
+        streakEl.classList.add('hidden');
+      }
+
+      document.getElementById('quiz-question-text').textContent = q.question;
+
+      const feedback = document.getElementById('feedback-banner');
+      feedback.classList.add('hidden');
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `quiz-tile tile-${idx} w-full text-left rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 flex items-center gap-3.5 text-white font-semibold text-sm sm:text-base`;
+        btn.dataset.idx = idx;
+
+        const badge = document.createElement('span');
+        badge.className = 'w-8 h-8 rounded-xl bg-black/25 flex items-center justify-center font-black text-sm shrink-0';
+        badge.textContent = LETTERS[idx] || String(idx + 1);
+
+        const label = document.createElement('span');
+        label.className = 'leading-snug';
+        label.textContent = optText;
+
+        btn.appendChild(badge);
+        btn.appendChild(label);
+        btn.addEventListener('click', () => handleAnswer(idx));
+        container.appendChild(btn);
+      });
+
+      const timerWrap = document.getElementById('timer-wrap');
+      const timerBar = document.getElementById('timer-bar');
+      if (timerEnabled) {
+        timerWrap.classList.remove('hidden');
+        timeLeft = QUESTION_TIME;
+        timerBar.style.width = '100%';
+        const startTs = Date.now();
+        timerInterval = setInterval(() => {
+          const elapsed = (Date.now() - startTs) / 1000;
+          timeLeft = Math.max(0, QUESTION_TIME - elapsed);
+          const pct = (timeLeft / QUESTION_TIME) * 100;
+          timerBar.style.width = `${pct}%`;
+          if (timeLeft <= 0) {
+            clearTimers();
+            handleAnswer(-1); // timeout
+          }
+        }, 80);
+      } else {
+        timerWrap.classList.add('hidden');
+      }
+    }
+
+    function handleAnswer(chosenIdx) {
+      if (answered) return;
+      answered = true;
+      clearTimers();
+
+      const q = roundQuestions[currentIdx];
+      const isCorrect = chosenIdx === q.answer;
+      const buttons = document.querySelectorAll('#options-container button');
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.answer) {
+          btn.classList.add('tile-correct');
+        } else if (idx === chosenIdx && !isCorrect) {
+          btn.classList.add('tile-wrong');
+        } else {
+          btn.classList.add('tile-dim');
+        }
+      });
+
+      let gained = 0;
+      if (isCorrect) {
+        correctCount++;
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+        const speedBonus = timerEnabled ? Math.round((timeLeft / QUESTION_TIME) * 400) : 200;
+        const streakBonus = Math.min(streak - 1, 5) * 100;
+        gained = 600 + speedBonus + streakBonus;
+        score += gained;
+        playCorrectSound();
+      } else {
+        streak = 0;
+        playWrongSound();
+      }
+
+      roundResults.push({ q, chosenIdx, isCorrect });
+
+      document.getElementById('hud-correct').textContent = correctCount;
+      document.getElementById('hud-score').textContent = score;
+
+      const streakEl = document.getElementById('hud-streak');
+      if (streak >= 2) {
+        streakEl.textContent = `🔥 Серия: ${streak}`;
+        streakEl.classList.remove('hidden');
+        streakEl.classList.remove('streak-pulse');
+        void streakEl.offsetWidth;
+        streakEl.classList.add('streak-pulse');
+      } else {
+        streakEl.classList.add('hidden');
+      }
+
+      const feedback = document.getElementById('feedback-banner');
+      const feedbackText = document.getElementById('feedback-text');
+      feedback.classList.remove('hidden', 'bg-emerald-600/90', 'bg-rose-600/90');
+      if (isCorrect) {
+        feedback.classList.add('bg-emerald-600/90');
+        feedbackText.textContent = streak >= 3
+          ? `🔥 Отлично! Серия ${streak}! +${gained} очков`
+          : `✅ Верно! +${gained} очков`;
+      } else if (chosenIdx === -1) {
+        feedback.classList.add('bg-rose-600/90');
+        feedbackText.textContent = `⏱️ Время вышло! Правильный ответ: ${LETTERS[q.answer]}`;
+      } else {
+        feedback.classList.add('bg-rose-600/90');
+        feedbackText.textContent = `❌ Неверно. Правильный ответ: ${LETTERS[q.answer]}`;
+      }
+
+      if (autoAdvance) {
+        autoAdvanceTimeout = setTimeout(() => {
+          goNextQuestion();
+        }, 1600);
+      }
+    }
+
+    function goNextQuestion() {
+      clearTimers();
+      if (currentIdx + 1 < roundQuestions.length) {
+        currentIdx++;
+        renderQuestion();
+      } else {
+        finishRound();
+      }
+    }
+
+    function finishRound() {
+      if (!isMistakeMode) {
+        cursor = Math.min(ALL_QUESTIONS.length, cursor + roundQuestions.length);
+        saveState();
+      }
+
+      playFinishSound();
+      const totalQ = roundQuestions.length;
+      const pct = Math.round((correctCount / totalQ) * 100);
+
+      if (pct >= 60 && typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+
+      document.getElementById('res-accuracy').textContent = `${pct}%`;
+      document.getElementById('res-correct').textContent = `${correctCount} / ${totalQ}`;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-streak').textContent = maxStreak;
+
+      const titleEl = document.getElementById('res-title');
+      const subEl = document.getElementById('res-subtitle');
+      const remaining = ALL_QUESTIONS.length - cursor;
+
+      if (pct >= 90) titleEl.textContent = 'Блестяще! 🏆';
+      else if (pct >= 70) titleEl.textContent = 'Отличный результат! 🎉';
+      else if (pct >= 50) titleEl.textContent = 'Хорошая попытка! 💪';
+      else titleEl.textContent = 'Есть над чем поработать 📚';
+
+      if (remaining === 0 && !isMistakeMode) {
+        subEl.textContent = 'Вы прошли все 300 вопросов без единого повтора!';
+      } else if (isMistakeMode) {
+        subEl.textContent = 'Работа над ошибками завершена.';
+      } else {
+        subEl.textContent = `Осталось новых вопросов в базе: ${remaining}`;
+      }
+
+      const totalPct = Math.round((cursor / ALL_QUESTIONS.length) * 100);
+      document.getElementById('res-total-progress').textContent = `${cursor} / ${ALL_QUESTIONS.length} (${totalPct}%)`;
+      document.getElementById('res-total-bar').style.width = `${totalPct}%`;
+
+      const btnNextRound = document.getElementById('btn-next-round');
+      if (remaining === 0) {
+        btnNextRound.textContent = '🔄 Начать новый цикл из 300 вопросов (30 шт.)';
+      } else {
+        const nextBatch = Math.min(ROUND_SIZE, remaining);
+        btnNextRound.textContent = `➡️ Следующие ${nextBatch} вопросов (без повторов)`;
+      }
+
+      const mistakes = roundResults.filter(r => !r.isCorrect);
+      const btnMistakes = document.getElementById('btn-retry-mistakes');
+      if (mistakes.length > 0) {
+        document.getElementById('mistakes-count').textContent = mistakes.length;
+        btnMistakes.classList.remove('hidden');
+      } else {
+        btnMistakes.classList.add('hidden');
+      }
+
+      reviewFilter = 'all';
+      updateFilterButtons();
+      renderReviewList();
+      showScreen('results');
+    }
+
+    function updateFilterButtons() {
+      const fAll = document.getElementById('filter-all');
+      const fWrong = document.getElementById('filter-wrong');
+      if (reviewFilter === 'all') {
+        fAll.className = 'px-3 py-1.5 rounded-xl bg-white/25 text-white text-xs font-bold transition';
+        fWrong.className = 'px-3 py-1.5 rounded-xl bg-white/10 text-purple-200 text-xs font-bold hover:bg-white/20 transition';
+      } else {
+        fWrong.className = 'px-3 py-1.5 rounded-xl bg-rose-500/40 text-white text-xs font-bold transition';
+        fAll.className = 'px-3 py-1.5 rounded-xl bg-white/10 text-purple-200 text-xs font-bold hover:bg-white/20 transition';
+      }
+    }
+
+    function renderReviewList() {
+      const list = document.getElementById('review-list');
+      list.innerHTML = '';
+      const items = reviewFilter === 'wrong'
+        ? roundResults.filter(r => !r.isCorrect)
+        : roundResults;
+
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-center py-6 text-purple-200/80 text-sm font-medium';
+        empty.textContent = 'Ошибок нет — идеальный результат!';
+        list.appendChild(empty);
+        return;
+      }
+
+      items.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-4 border ${item.isCorrect ? 'bg-emerald-500/10 border-emerald-400/25' : 'bg-rose-500/10 border-rose-400/25'}`;
+
+        const header = document.createElement('div');
+        header.className = 'flex items-start justify-between gap-2 mb-2';
+        const qTitle = document.createElement('div');
+        qTitle.className = 'text-sm font-bold text-white leading-snug';
+        qTitle.textContent = `${item.q.id}. ${item.q.question}`;
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = `px-2 py-0.5 rounded-lg text-[11px] font-extrabold shrink-0 ${item.isCorrect ? 'bg-emerald-500/30 text-emerald-200' : 'bg-rose-500/30 text-rose-200'}`;
+        statusBadge.textContent = item.isCorrect ? 'Верно' : 'Ошибка';
+
+        header.appendChild(qTitle);
+        header.appendChild(statusBadge);
+        card.appendChild(header);
+
+        if (!item.isCorrect) {
+          const userAns = document.createElement('div');
+          userAns.className = 'text-xs text-rose-200 mt-1';
+          userAns.textContent = item.chosenIdx === -1
+            ? 'Ваш ответ: Время вышло'
+            : `Ваш ответ: ${LETTERS[item.chosenIdx]}) ${item.q.options[item.chosenIdx]}`;
+          card.appendChild(userAns);
+        }
+
+        const rightAns = document.createElement('div');
+        rightAns.className = 'text-xs text-emerald-300 font-semibold mt-1';
+        rightAns.textContent = `Правильный ответ: ${LETTERS[item.q.answer]}) ${item.q.options[item.q.answer]}`;
+        card.appendChild(rightAns);
+
+        list.appendChild(card);
+      });
+    }
+
+    // Event Listeners
+    document.getElementById('btn-home').addEventListener('click', () => showScreen('start'));
+    document.getElementById('btn-start-round').addEventListener('click', startNewRound);
+    document.getElementById('btn-next').addEventListener('click', goNextQuestion);
+    document.getElementById('btn-next-round').addEventListener('click', startNewRound);
+    document.getElementById('btn-retry-mistakes').addEventListener('click', startMistakesRound);
+
+    document.getElementById('filter-all').addEventListener('click', () => {
+      reviewFilter = 'all';
+      updateFilterButtons();
+      renderReviewList();
+    });
+    document.getElementById('filter-wrong').addEventListener('click', () => {
+      reviewFilter = 'wrong';
+      updateFilterButtons();
+      renderReviewList();
+    });
+
+    toggleTimer.addEventListener('change', (e) => {
+      timerEnabled = e.target.checked;
+      saveState();
+    });
+    toggleAuto.addEventListener('change', (e) => {
+      autoAdvance = e.target.checked;
+      saveState();
+    });
+    btnSound.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      updateSoundUI();
+      saveState();
+    });
+
+    const modalReset = document.getElementById('modal-reset');
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      modalReset.classList.remove('hidden');
+    });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+      modalReset.classList.add('hidden');
+    });
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      modalReset.classList.add('hidden');
+      resetDeck();
+      showScreen('start');
+    });
+
+    // Init
+    loadState();
+    showScreen('start');
+  </script>
+</body>
+</html>
